@@ -1,0 +1,55 @@
+.control-bar > .towny-control-map-towns-button {
+    appearance: none;
+    box-sizing: border-box;
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+    width: 2em;
+    height: 100%;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: var(--theme-bg);
+    color: var(--theme-fg-light);
+    font: inherit;
+    line-height: 1;
+    cursor: pointer;
+    pointer-events: auto;
+}
+
+.towny-control-map-towns-button::before {
+    content: "";
+    width: 1.25em;
+    height: 1.1em;
+    background: currentColor;
+    clip-path: polygon(
+        0 100%, 0 46%, 10% 46%, 10% 36%, 26% 36%, 26% 88%,
+        34% 88%, 34% 15%, 46% 15%, 46% 0, 54% 0, 54% 15%, 65% 15%, 65% 88%,
+        73% 88%, 73% 54%, 83% 54%, 83% 42%, 100% 42%, 100% 100%
+    );
+}
+
+.towny-control-map-towns-button[aria-pressed="true"] {
+    box-shadow: inset 0 -2px var(--theme-fg-light);
+}
+
+.control-bar > .towny-control-map-towns-button:hover:not(:disabled) {
+    background: var(--theme-bg-hover);
+}
+
+.towny-control-map-towns-button:focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: -3px;
+}
+
+.towny-control-map-towns-button:disabled {
+    color: var(--theme-fg);
+    opacity: 0.55;
+    cursor: default;
+}
+
+.towny-control-map-layer-heading {
+    margin: 0.85em 0 0.35em;
+    color: var(--theme-fg-light);
+    font-weight: 600;
+}

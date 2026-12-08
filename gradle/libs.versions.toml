@@ -1,0 +1,14 @@
+[libraries]
+bukkit-api = { module = "org.spigotmc:spigot-api", version = "1.21.11-R0.1-SNAPSHOT" }
+towny = { module = "com.palmergames.bukkit.towny:towny", version = "0.102.0.0" }
+bluemap-api = { module = "de.bluecolored:bluemap-api", version = "2.7.7" }
+placeholder-api = { module = "me.clip:placeholderapi", version = "2.12.3" }
+flectonepulse-api = { module = "net.flectone.pulse:api", version = "1.15.2" }
+adventure-api = { module = "net.kyori:adventure-api", version = "4.24.0" }
+jts-core = { module = "org.locationtech.jts:jts-core", version = "1.20.0" }
+junit-bom = { module = "org.junit:junit-bom", version = "5.13.4" }
+junit-jupiter = { module = "org.junit.jupiter:junit-jupiter" }
+junit-launcher = { module = "org.junit.platform:junit-platform-launcher" }
+
+[plugins]
+shadow = { id = "com.gradleup.shadow", version = "9.3.2" }

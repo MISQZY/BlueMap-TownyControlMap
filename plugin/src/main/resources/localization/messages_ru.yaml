@@ -1,0 +1,46 @@
+# Popups accept HTML. Fields: {town}, {nation}, {mayor}, {king}, {owner}, {type}, {plot-count}, {resident-count}, {residents}.
+groups:
+  basic: Основные
+  custom: Пользовательские
+toolbar:
+  hide: Скрыть слои Towny
+  show: Восстановить слои Towny
+commands:
+  usage: '<fcolor:1>Команды: <fcolor:2>/tcm reload<fcolor:1>, <fcolor:2>/tcm rescan <fcolor:1>и <fcolor:2>/tcm status'
+  no-permission: '<fcolor:1>Недостаточно прав для этой команды <fcolor:2>BlueMap-TownyControlMap<fcolor:1>.'
+  reload-started: '<fcolor:1>Перезагрузка настроек <fcolor:2>BlueMap-TownyControlMap<fcolor:1>…'
+  reload-in-progress: '<fcolor:1>Перезагрузка настроек <fcolor:2>BlueMap-TownyControlMap <fcolor:1>уже выполняется.'
+  reload-success: '<fcolor:1>Настройки <fcolor:2>BlueMap-TownyControlMap <fcolor:1>перезагружены.'
+  reload-failed: '<fcolor:1>Не удалось перезагрузить <fcolor:2>BlueMap-TownyControlMap<fcolor:1>. Действуют прежние настройки. Проверь журнал сервера.'
+  rescan-started: '<fcolor:1>Запланировано полное обновление <fcolor:2>BlueMap-TownyControlMap<fcolor:1>.'
+  status-waiting: '<fcolor:2>BlueMap-TownyControlMap <fcolor:1>ещё собирает первый снимок.'
+  status-error: '<fcolor:1>Последняя ошибка обновления: <fcolor:2>{error}<fcolor:1>.'
+  status-full: полный
+  status-delta: по изменениям
+  status: '<fcolor:1>Последний снимок: <fcolor:2>{mode}<fcolor:1>, <fcolor:2>{age}<fcolor:1> с назад (<fcolor:2>{ticks}<fcolor:1> тиков). Городов считано: <fcolor:2>{scanned}/{towns}<fcolor:1>, участков: <fcolor:2>{plots}<fcolor:1>. Время (мс): сбор <fcolor:2>{capture}<fcolor:1>, подготовка <fcolor:2>{prepare}<fcolor:1>, рендер <fcolor:2>{render}<fcolor:1>, публикация <fcolor:2>{publish}<fcolor:1>.'
+points:
+  town-spawn:
+    label: 'Город · {town}'
+  outpost-spawn:
+    label: 'Аванпост · {town}'
+  nation-spawn:
+    label: 'Нация · {nation}'
+layers:
+  towns:
+    name: Города
+    marker-label: '{town}'
+    popup: '<strong>{town}</strong><br>Жители ({resident-count}): {residents}'
+  nations:
+    name: Нации
+    marker-label: '{nation}'
+    popup: '<strong>{nation}</strong>'
+  farms:
+    name: Фермы
+  residents:
+    name: Участки жителей
+    marker-label: '{owner} · {town}'
+    popup: '<strong>{owner}</strong><br>{town}'
+  target-plots:
+    name: Целевые участки
+    marker-label: '{type} · {town}'
+    popup: '<strong>{type}</strong><br>{town}'

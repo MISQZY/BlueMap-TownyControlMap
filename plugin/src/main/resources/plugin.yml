@@ -1,0 +1,22 @@
+name: BlueMap-TownyControlMap
+version: '${version}'
+main: org.misqzy.townycontrolmap.TownyControlMapPlugin
+api-version: '1.21'
+folia-supported: true
+depend: [Towny, BlueMap]
+softdepend: [PlaceholderAPI, FlectonePulse, SiegeWar, FlagWar, EventWar]
+description: Towny territory, resident and target plot overlays for BlueMap.
+commands:
+  townycontrolmap:
+    description: Manage BlueMap-TownyControlMap.
+    aliases: [tcm]
+permissions:
+  townycontrolmap.reload:
+    description: Reload BlueMap-TownyControlMap settings at runtime.
+    default: op
+  townycontrolmap.rescan:
+    description: Trigger a full BlueMap-TownyControlMap rescan.
+    default: op
+  townycontrolmap.status:
+    description: View BlueMap-TownyControlMap update metrics.
+    default: op
