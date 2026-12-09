@@ -63,9 +63,20 @@ public final class BlueMapWebControls {
             return;
         }
 
-        String version = "?v=" + plugin.getDescription().getVersion();
+        String version = "?v=" + plugin.getDescription().getVersion() + "-" + assetStamp(directory);
         webApp.registerStyle(DIRECTORY + "/towns-button.css" + version);
         webApp.registerScript(DIRECTORY + "/layer-controls.js" + version);
+    }
+
+    private static String assetStamp(Path directory) {
+        try {
+            long jsSize = Files.size(directory.resolve("layer-controls.js"));
+            long cssSize = Files.size(directory.resolve("towns-button.css"));
+            long jsTime = Files.getLastModifiedTime(directory.resolve("layer-controls.js")).toMillis();
+            return Long.toHexString(jsSize * 31 + cssSize * 17 + jsTime);
+        } catch (IOException exception) {
+            return "0";
+        }
     }
 
     private void installAssets(Path directory, MapSettings settings) throws IOException {

@@ -111,8 +111,12 @@ public record MapSettings(int refreshTicks, int fullRescanTicks, int snapshotEnt
         }
         enabledLayers.forEach((layer, path) -> {
             translationKeys.add(string(config, path + ".description.name"));
+            String msgKey = messageKey(files.messages(), layer);
             if (!config.contains(path + ".description.popup", true)) {
-                translationKeys.add("layers." + presetKey(layer) + ".popup");
+                translationKeys.add("layers." + msgKey + ".popup");
+            }
+            if (!config.contains(path + ".description.marker-label", true)) {
+                translationKeys.add("layers." + msgKey + ".marker-label");
             }
         });
         translationKeys.addAll(Set.of("groups.basic", "groups.custom", "toolbar.hide", "toolbar.show"));
@@ -122,10 +126,12 @@ public record MapSettings(int refreshTicks, int fullRescanTicks, int snapshotEnt
         var translations = YamlSettingsFiles.translations(directory, translationKeys);
         var layerTranslations = new HashMap<TerritoryLayer, Map<String, String>>();
         enabledLayers.forEach((layer, path) -> {
-            String messagesPath = "layers." + presetKey(layer);
+            String messagesPath = "layers." + messageKey(files.messages(), layer);
             var popups = config.contains(path + ".description.popup", true)
                     ? Map.<String, String>of() : translations.getOrDefault(messagesPath + ".popup", Map.of());
-            styles.put(layer, readStyle(config, files.messages(), path, messagesPath, popups));
+            var labelTranslations = config.contains(path + ".description.marker-label", true)
+                    ? Map.<String, String>of() : translations.getOrDefault(messagesPath + ".marker-label", Map.of());
+            styles.put(layer, readStyle(config, files.messages(), path, messagesPath, popups, labelTranslations));
             layerTranslations.put(layer, translations.getOrDefault(string(config, path + ".description.name"), Map.of()));
         });
         boolean townsToolbarButton = bool(config, "basic.towns.map.toolbar-button");
@@ -176,6 +182,14 @@ public record MapSettings(int refreshTicks, int fullRescanTicks, int snapshotEnt
         }
     }
 
+    private static String messageKey(ConfigurationSection messages, TerritoryLayer layer) {
+        String specific = "layers." + layer.key();
+        if (messages.contains(specific + ".popup", true) || messages.contains(specific + ".marker-label", true)) {
+            return layer.key();
+        }
+        return presetKey(layer);
+    }
+
     private static String presetKey(TerritoryLayer layer) {
         return switch (layer.kind()) {
             case TOWNS, NATIONS -> layer.key();
@@ -201,7 +215,7 @@ public record MapSettings(int refreshTicks, int fullRescanTicks, int snapshotEnt
     }
 
     private static LayerStyle readStyle(ConfigurationSection config, ConfigurationSection messages, String path, String messagesPath,
-                                        Map<String, String> popupTranslations) {
+                                        Map<String, String> popupTranslations, Map<String, String> labelTranslations) {
         String map = path + ".map";
         String height = map + ".height";
         String style = path + ".style";
@@ -221,6 +235,7 @@ public record MapSettings(int refreshTicks, int fullRescanTicks, int snapshotEnt
                 text(config, messages, description, messagesPath, "marker-label"),
                 text(config, messages, description, messagesPath, "popup"),
                 popupTranslations,
+                labelTranslations,
                 colorSource(config, style + ".color-source")
         );
     }
@@ -331,5 +346,14 @@ public record MapSettings(int refreshTicks, int fullRescanTicks, int snapshotEnt
     public record LayerStyle(String name, boolean hidden, int sorting, int renderOrder, HeightMode heightMode, float yLevel,
                              float heightOffset, boolean depthTest,
                              LayerColor lineColor, int lineWidth, LayerColor fillColor, String label, String popup,
-                             Map<String, String> popupTranslations, ColorSource colorSource) {}
+                             Map<String, String> popupTranslations, Map<String, String> labelTranslations,
+                             ColorSource colorSource) {
+        public LayerStyle(String name, boolean hidden, int sorting, int renderOrder, HeightMode heightMode, float yLevel,
+                          float heightOffset, boolean depthTest, LayerColor lineColor, int lineWidth,
+                          LayerColor fillColor, String label, String popup, Map<String, String> popupTranslations,
+                          ColorSource colorSource) {
+            this(name, hidden, sorting, renderOrder, heightMode, yLevel, heightOffset, depthTest, lineColor,
+                    lineWidth, fillColor, label, popup, popupTranslations, Map.of(), colorSource);
+        }
+    }
 }

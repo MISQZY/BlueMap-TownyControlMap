@@ -123,8 +123,6 @@ custom:
     types: []
     description:
       name: layers.for-sale.name
-      marker-label: '{town} · {price}'
-      popup: '<strong>For sale ({price})</strong><br>{town}'
     map:
       hidden-by-default: true
       sorting: 25

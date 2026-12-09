@@ -8,6 +8,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.SortedMap;
 import java.util.TreeMap;
+import java.util.TreeSet;
 import java.util.UUID;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -158,7 +159,8 @@ public final class BlueMapRenderer {
                 Map.entry("residents", residentList)
         );
         String label = expand(style.label(), values, false);
-        String detail = detail(style.popup(), style.popupTranslations(), values, rawType);
+        String detail = detail(style.popup(), style.popupTranslations(), style.label(), style.labelTranslations(),
+                label, values, rawType);
         Integer rgb = switch (style.colorSource()) {
             case FIXED -> null;
             case TOWN -> area.townColor();
@@ -226,18 +228,37 @@ public final class BlueMapRenderer {
     }
 
     private String detail(String template, Map<String, String> translations, Map<String, String> values, String rawType) {
+        return detail(template, translations, "", Map.of(), "", values, rawType);
+    }
+
+    private String detail(String template, Map<String, String> translations, String defaultLabelTemplate,
+                          Map<String, String> labelTranslations, String fallbackLabel,
+                          Map<String, String> values, String rawType) {
         String fallback = expand(template, values, true);
-        if (translations.isEmpty()) {
+        var locales = new TreeSet<>(translations.keySet());
+        locales.addAll(labelTranslations.keySet());
+        if (!rawType.isEmpty()) {
+            locales.addAll(settings.plotTypeTranslations().keySet());
+        }
+        if (locales.isEmpty()) {
             return fallback;
         }
-        var ordered = translations instanceof SortedMap<String, String> ? translations : new TreeMap<>(translations);
         var variants = new StringBuilder();
         boolean hasTranslation = false;
+        boolean hasLabelTranslation = false;
         // Keep the server-rendered popup visible when the browser script is unavailable.
-        for (var entry : ordered.entrySet()) {
-            Map<String, String> localized = localizedValues(values, rawType, entry.getKey());
-            String html = expand(entry.getValue(), localized, true);
-            variants.append("<template data-towny-locale=\"").append(escapeHtml(entry.getKey())).append('\"');
+        for (String locale : locales) {
+            Map<String, String> localized = localizedValues(values, rawType, locale);
+            String popupTemplate = translations.getOrDefault(locale, template);
+            String html = expand(popupTemplate, localized, true);
+            String labelTemplate = labelTranslations.getOrDefault(locale, defaultLabelTemplate);
+            String localizedLabel = labelTemplate.isEmpty() ? "" : expand(labelTemplate, localized, false);
+            boolean labelDiffers = !localizedLabel.isEmpty() && !localizedLabel.equals(fallbackLabel);
+            variants.append("<template data-towny-locale=\"").append(escapeHtml(locale)).append('\"');
+            if (labelDiffers) {
+                variants.append(" data-towny-label=\"").append(escapeHtml(localizedLabel)).append('\"');
+                hasLabelTranslation = true;
+            }
             if (html.equals(fallback)) {
                 variants.append(" data-towny-fallback>");
             } else {
@@ -246,10 +267,13 @@ public final class BlueMapRenderer {
             }
             variants.append("</template>");
         }
-        if (!hasTranslation) {
+        if (!hasTranslation && !hasLabelTranslation) {
             return fallback;
         }
-        return "<div class=\"towny-control-map-popup\"><div data-towny-default>" + fallback
+        String defaultAttrs = hasLabelTranslation
+                ? " data-towny-default data-towny-label=\"" + escapeHtml(fallbackLabel) + "\""
+                : " data-towny-default";
+        return "<div class=\"towny-control-map-popup\"><div" + defaultAttrs + ">" + fallback
                 + "</div><div data-towny-translated hidden></div>" + variants + "</div>";
     }
 

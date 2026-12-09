@@ -39,6 +39,8 @@ layers:
     popup: '<strong>{nation}</strong>'
   for-sale:
     name: For sale
+    marker-label: 'For sale · {town} · {price}'
+    popup: '<strong>For sale ({price})</strong><br>{town}'
   shops:
     name: Shops
   arenas:

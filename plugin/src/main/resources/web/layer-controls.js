@@ -10,6 +10,7 @@
     const activeTemplates = new WeakMap();
     const visibilityStorageKey = "towny-control-map.hidden-layers";
     let appliedShapes = new WeakMap();
+    let appliedShapeLocales = new WeakMap();
     let appliedPointLocales = new WeakMap();
     let previousVisibility = loadVisibility();
     let button = null;
@@ -76,6 +77,7 @@
             }
             settingsBody = body;
             appliedShapes = new WeakMap();
+            appliedShapeLocales = new WeakMap();
             appliedPointLocales = new WeakMap();
             labels = new URLSearchParams(body);
             if (labels.get("toolbar") !== "true" && button) {
@@ -135,8 +137,11 @@
                 set.data.label = label;
             }
             for (const marker of set.markers.values()) {
-                if (marker.data.type === "shape") {
-                    orderShape(marker, renderOrders.get(id));
+                if (marker.data.type === "shape" || marker.data.type === "extrude") {
+                    if (marker.data.type === "shape") {
+                        orderShape(marker, renderOrders.get(id));
+                    }
+                    localizeShape(marker, locale);
                 } else if (marker.data.type === "poi") {
                     localizePoint(marker, locale);
                 }
@@ -199,6 +204,34 @@
         appliedPointLocales.set(marker, locale);
     }
 
+    function localizeShape(marker, locale) {
+        if (appliedShapeLocales.get(marker) === locale) {
+            return;
+        }
+        const detail = marker.data?.detail;
+        if (typeof detail !== "string" || !detail.includes("data-towny-label")) {
+            appliedShapeLocales.set(marker, locale);
+            return;
+        }
+        const holder = document.createElement("div");
+        holder.innerHTML = detail;
+        const popup = holder.querySelector(popupSelector);
+        if (!popup) {
+            appliedShapeLocales.set(marker, locale);
+            return;
+        }
+        const language = locale.split("_")[0];
+        const templates = [...popup.querySelectorAll(":scope > template[data-towny-locale]")];
+        const template = templates.find(item => item.dataset.townyLocale === locale)
+            || templates.find(item => item.dataset.townyLocale === language);
+        const defaultNode = popup.querySelector(":scope > [data-towny-default]");
+        const label = template?.dataset.townyLabel || defaultNode?.dataset.townyLabel;
+        if (label && marker.data.label !== label) {
+            marker.data.label = label;
+        }
+        appliedShapeLocales.set(marker, locale);
+    }
+
     function toggleGroup(group) {
         const sets = markerSets();
         const groupSets = managedSets(sets).filter(([id]) => labels.get("group-of." + id) === group);
@@ -215,7 +248,12 @@
     function updateGroupHeadings(locale, sets) {
         const firstItems = new Map();
         for (const item of document.querySelectorAll(".side-menu .marker-set[title]")) {
-            const group = labels.get("group-of." + item.title);
+            const setId = item.dataset.townySetId ??= item.title;
+            const localized = localizedLabel(setId, locale);
+            if (localized && item.title !== localized) {
+                item.title = localized;
+            }
+            const group = labels.get("group-of." + setId);
             if (group && !firstItems.has(group)) {
                 firstItems.set(group, item);
             }

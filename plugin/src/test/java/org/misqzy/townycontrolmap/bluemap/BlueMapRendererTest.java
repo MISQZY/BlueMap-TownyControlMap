@@ -301,8 +301,8 @@ class BlueMapRendererTest {
                 .get(world).get(TerritoryLayer.TARGET_PLOTS).getMarkers();
         var marker = assertInstanceOf(ShapeMarker.class, markers.get(townId + ".bank.0"));
         assertEquals("Bank · Capital", marker.getLabel());
-        assertTrue(marker.getDetail().contains("<div data-towny-default><b>Bank</b><br>Capital</div>"));
-        assertTrue(marker.getDetail().contains("<template data-towny-locale=\"ru\"><b>Банк</b><br>Capital</template>"));
+        assertTrue(marker.getDetail().contains("<div data-towny-default data-towny-label=\"Bank · Capital\"><b>Bank</b><br>Capital</div>"));
+        assertTrue(marker.getDetail().contains("<template data-towny-locale=\"ru\" data-towny-label=\"Банк · Capital\"><b>Банк</b><br>Capital</template>"));
     }
 
     @Test
