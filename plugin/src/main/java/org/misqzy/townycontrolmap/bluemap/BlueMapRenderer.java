@@ -32,7 +32,9 @@ import org.misqzy.townycontrolmap.core.TerritorySnapshot;
 import org.misqzy.townycontrolmap.core.TerritorySnapshot.Spawn;
 
 public final class BlueMapRenderer {
-    private static final Pattern PLACEHOLDER = Pattern.compile("\\{([a-z-]+)}");
+    private static final Pattern PLACEHOLDER = Pattern.compile("\\{([a-z0-9-]+)}");
+    private static final Pattern CONDITIONAL = Pattern.compile("\\{\\{#([a-z0-9-]+)}}(.*?)\\{\\{/\\1}}", Pattern.DOTALL);
+    private static final Pattern BR_SPLIT = Pattern.compile("(?i)<br\\s*/?>");
     private final MapSettings settings;
     private final TerritoryProjection projection;
     private final Map<TerritoryLayer, Integer> layerOrder = new HashMap<>();
@@ -306,8 +308,46 @@ public final class BlueMapRenderer {
     }
 
     private static String expand(String template, Map<String, String> values, boolean html) {
+        String resolved = resolveConditionals(template, values);
+        if (!html) {
+            return replacePlaceholders(resolved, values, false, null);
+        }
+        String[] segments = BR_SPLIT.split(resolved, -1);
+        var kept = new ArrayList<String>(segments.length);
+        for (String segment : segments) {
+            boolean[] state = new boolean[2]; // [0] = hadPlaceholder, [1] = hadNonEmptyValue
+            String expanded = replacePlaceholders(segment, values, true, state);
+            if (!state[0] || state[1]) {
+                kept.add(expanded);
+            }
+        }
+        return String.join("<br>", kept);
+    }
+
+    private static String resolveConditionals(String template, Map<String, String> values) {
+        if (!template.contains("{{#")) {
+            return template;
+        }
+        return CONDITIONAL.matcher(template).replaceAll(match -> {
+            String value = values.get(match.group(1));
+            boolean truthy = value != null && !value.isEmpty() && !value.equals("0") && !value.equals("false");
+            return Matcher.quoteReplacement(truthy ? match.group(2) : "");
+        });
+    }
+
+    private static String replacePlaceholders(String template, Map<String, String> values, boolean html, boolean[] state) {
         return PLACEHOLDER.matcher(template).replaceAll(match -> {
-            String value = values.getOrDefault(match.group(1), match.group());
+            String key = match.group(1);
+            String value = values.get(key);
+            if (value == null) {
+                return Matcher.quoteReplacement(match.group());
+            }
+            if (state != null) {
+                state[0] = true;
+                if (!value.isEmpty()) {
+                    state[1] = true;
+                }
+            }
             return Matcher.quoteReplacement(html ? escapeHtml(value) : value);
         });
     }

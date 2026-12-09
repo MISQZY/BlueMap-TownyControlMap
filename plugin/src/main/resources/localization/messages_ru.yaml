@@ -32,7 +32,7 @@ layers:
   towns:
     name: Города
     marker-label: '{town}'
-    popup: '<strong>{town}</strong><br>Жители ({resident-count}): {residents}'
+    popup: '<strong>{town}</strong>{{#nation}}<br>Нация: {nation}{{/nation}}<br>Жители ({resident-count}): {residents}'
   nations:
     name: Нации
     marker-label: '{nation}'

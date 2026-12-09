@@ -32,7 +32,7 @@ layers:
   towns:
     name: Towns
     marker-label: '{town}'
-    popup: '<strong>{town}</strong><br>Residents ({resident-count}): {residents}'
+    popup: '<strong>{town}</strong>{{#nation}}<br>Nation: {nation}{{/nation}}<br>Residents ({resident-count}): {residents}'
   nations:
     name: Nations
     marker-label: '{nation}'

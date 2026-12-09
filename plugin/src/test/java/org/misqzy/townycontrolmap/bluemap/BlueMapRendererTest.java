@@ -322,4 +322,31 @@ class BlueMapRendererTest {
         var marker = assertInstanceOf(ShapeMarker.class, markers.get(townId + ".0"));
         assertEquals("Alex, Boris (+2)", marker.getDetail());
     }
+
+    @Test
+    void hidesEmptyPlaceholderLinesAndConditionalBlocksInPopups() {
+        UUID world = UUID.randomUUID();
+        UUID withoutNationId = UUID.randomUUID();
+        UUID withNationId = UUID.randomUUID();
+        var style = new LayerStyle("Towns", false, 10, 10, HeightMode.FIXED, 64, 0, false,
+                new LayerColor(0x287EAF, 1), 2, new LayerColor(0x287EAF, 0.2f), "{town}",
+                "<b>{town}</b><br>Nation: {nation}{{#war-status}}<br>War: {war-status}{{/war-status}}<br>Mayor: {mayor}",
+                Map.of(), ColorSource.FIXED);
+        var renderer = new BlueMapRenderer(new MapSettings(100, 1200, 512, 2, 10, Map.of(), Map.of(TerritoryLayer.TOWNS, style),
+                true, Map.of(), new IntegrationSettings(false, false, List.of()), Map.of(), Map.of(), Map.of(), Map.of()));
+        var withoutNation = new Town(withoutNationId, "Solo", "Alex", 0, List.of(),
+                Set.of(new Plot(world, new Cell(0, 0), "default", null)), List.of(), null, null, null,
+                false, false, false, "");
+        var nation = new Nation(UUID.randomUUID(), "Empire", "King", null, null);
+        var withNation = new Town(withNationId, "Capital", "Bob", 0, List.of(),
+                Set.of(new Plot(world, new Cell(2, 0), "default", null)), List.of(), null, nation, null,
+                false, false, true, "Siege: 10:5");
+
+        var markers = renderer.render(new TerritorySnapshot(16, Map.of(withoutNationId, withoutNation, withNationId, withNation)))
+                .get(world).get(TerritoryLayer.TOWNS).getMarkers();
+        assertEquals("<b>Solo</b><br>Mayor: Alex",
+                assertInstanceOf(ShapeMarker.class, markers.get(withoutNationId + ".0")).getDetail());
+        assertEquals("<b>Capital</b><br>Nation: Empire<br>War: Siege: 10:5<br>Mayor: Bob",
+                assertInstanceOf(ShapeMarker.class, markers.get(withNationId + ".0")).getDetail());
+    }
 }
