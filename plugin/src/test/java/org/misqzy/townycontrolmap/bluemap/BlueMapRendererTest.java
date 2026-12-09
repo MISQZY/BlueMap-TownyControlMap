@@ -52,6 +52,9 @@ class BlueMapRendererTest {
         var marker = assertInstanceOf(ShapeMarker.class, set.getMarkers().get(townId + ".0"));
         assertFalse(marker.isListed());
         assertEquals(64.0f, marker.getShapeY());
+        assertEquals(8.0d, marker.getPosition().getX());
+        assertEquals(64.0d, marker.getPosition().getY());
+        assertEquals(8.0d, marker.getPosition().getZ());
         assertEquals(4, marker.getShape().getPointCount());
         assertEquals(4, marker.getLineWidth());
         assertEquals(0.75f, marker.getLineColor().getAlpha());
