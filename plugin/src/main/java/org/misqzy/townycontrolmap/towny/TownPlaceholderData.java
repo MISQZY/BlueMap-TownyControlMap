@@ -24,7 +24,16 @@ public final class TownPlaceholderData {
         residents.put(id, values);
     }
 
-    public record Values(String town, String nation, int residentCount, int claimedPlots) {
-        private static final Values EMPTY = new Values("", "", 0, 0);
+    public record Values(String town, String nation, String mayor, String king,
+                         int residentCount, int claimedPlots, int enemiesCount) {
+        private static final Values EMPTY = new Values("", "", "", "", 0, 0, 0);
+
+        public Values(String town, String nation, int residentCount, int claimedPlots) {
+            this(town, nation, "", "", residentCount, claimedPlots, 0);
+        }
+
+        public boolean atWar() {
+            return enemiesCount > 0;
+        }
     }
 }

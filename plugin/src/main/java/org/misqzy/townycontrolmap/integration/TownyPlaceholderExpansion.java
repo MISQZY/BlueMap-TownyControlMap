@@ -54,8 +54,12 @@ public final class TownyPlaceholderExpansion extends PlaceholderExpansion {
         return switch (parameter.toLowerCase(Locale.ROOT)) {
             case "town" -> town.town();
             case "nation" -> town.nation();
+            case "mayor" -> town.mayor();
+            case "king" -> town.king();
             case "resident_count" -> Integer.toString(town.residentCount());
             case "claimed_plots" -> Integer.toString(town.claimedPlots());
+            case "enemies_count" -> Integer.toString(town.enemiesCount());
+            case "at_war" -> Boolean.toString(town.atWar());
             default -> null;
         };
     }

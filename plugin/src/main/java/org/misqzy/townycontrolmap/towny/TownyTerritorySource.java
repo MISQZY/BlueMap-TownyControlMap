@@ -294,7 +294,11 @@ public final class TownyTerritorySource {
                         Set.copyOf(town.plots()), town.spawns(), town.color(), nation, town.nationColor(),
                         town.neutral(), town.ruined());
             }
-            var values = new TownPlaceholderData.Values(town.name(), town.nationName(), town.residentCount(), town.claimedPlots());
+            Nation effectiveNation = territory != null ? territory.nation() : town.nation();
+            String king = effectiveNation != null ? effectiveNation.king() : "";
+            int enemiesCount = effectiveNation != null ? effectiveNation.enemies().size() : 0;
+            var values = new TownPlaceholderData.Values(town.name(), town.nationName(), town.mayor(), king,
+                    town.residentCount(), town.claimedPlots(), enemiesCount);
             preparedTowns.put(town.id(), new PreparedTown(territory, town.residentIds(), values));
             totalClaimedPlots += town.claimedPlots();
             if (placeholders != null) {
