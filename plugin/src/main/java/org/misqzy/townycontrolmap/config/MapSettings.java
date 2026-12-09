@@ -8,10 +8,12 @@ import java.util.Map;
 import java.util.OptionalDouble;
 import java.util.Set;
 
+import lombok.Builder;
 import org.bukkit.configuration.InvalidConfigurationException;
 import org.misqzy.townycontrolmap.core.TerritoryLayer;
 import org.misqzy.townycontrolmap.core.TerritorySnapshot.SpawnType;
 
+@Builder(toBuilder = true)
 public record MapSettings(int refreshTicks, int fullRescanTicks, int snapshotEntriesPerTick, int snapshotBudgetMillis, int residentListLimit,
                           int minTownBlocks, int minResidents,
                           Set<String> ignoredWorlds, Set<String> ignoredTowns,

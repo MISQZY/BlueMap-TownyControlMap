@@ -9,6 +9,7 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
+import lombok.Builder;
 import org.misqzy.townycontrolmap.core.TerritoryLayer.Group;
 import org.misqzy.townycontrolmap.core.TerritorySnapshot.Cell;
 import org.misqzy.townycontrolmap.core.TerritorySnapshot.Plot;
@@ -128,6 +129,7 @@ public final class TerritoryProjection {
         return new ProjectedTown(cellSize, town, List.copyOf(areas), Map.copyOf(geometries));
     }
 
+    @Builder(toBuilder = true)
     public record Area(UUID world, TerritoryLayer layer, String id, String town, String nation, String mayor,
                        String king, int plotCount, int residentCount, List<String> residents, String owner, String type,
                        double price, boolean neutral, boolean ruined, String warStatus, List<String> enemies,

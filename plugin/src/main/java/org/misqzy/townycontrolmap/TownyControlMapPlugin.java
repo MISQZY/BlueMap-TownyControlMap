@@ -164,9 +164,10 @@ public final class TownyControlMapPlugin extends JavaPlugin {
                     settings.ignoredWorlds(), settings.ignoredTowns(), warIntegrations, settings.residentListLimit() > 0,
                     settings.minTownBlocks(), settings.minResidents());
             var renderer = new BlueMapRenderer(activeSettings);
-            refresh = new MapRefresh(this, scheduler, source, renderer,
-                    new BlueMapPublisher(renderer.emptyLayerSets()), renderTerritories, settings.refreshTicks(),
+            var refreshSettings = new MapRefresh.RefreshSettings(renderTerritories, settings.refreshTicks(),
                     settings.fullRescanTicks(), settings.snapshotEntriesPerTick(), settings.snapshotBudgetMillis());
+            refresh = new MapRefresh(this, scheduler, source, renderer,
+                    new BlueMapPublisher(renderer.emptyLayerSets()), refreshSettings);
             refresh.start();
         }
     }

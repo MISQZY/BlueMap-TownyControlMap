@@ -5,6 +5,8 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 
+import lombok.Builder;
+
 public record TerritorySnapshot(int cellSize, Map<UUID, Town> towns) {
     public TerritorySnapshot {
         if (cellSize <= 0) {
@@ -13,6 +15,7 @@ public record TerritorySnapshot(int cellSize, Map<UUID, Town> towns) {
         towns = Map.copyOf(towns);
     }
 
+    @Builder(toBuilder = true)
     public record Town(UUID id, String name, String mayor, int residentCount, List<String> residents, Set<Plot> plots,
                        List<Spawn> spawns, Integer mapColor, Nation nation, Integer nationMapColor,
                        boolean neutral, boolean ruined, boolean underAttack, String warStatus,

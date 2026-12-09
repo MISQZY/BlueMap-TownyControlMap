@@ -26,6 +26,7 @@ final class MapRefresh {
     private final int entriesPerTick;
     private final long captureBudgetNanos;
     private final TownyChanges changes = new TownyChanges();
+    private final RefreshSettings settings;
     private ScheduledTask timer;
     private int ticksUntilScan;
     private int ticksUntilFull;
@@ -42,19 +43,22 @@ final class MapRefresh {
     @Accessors(fluent = true)
     private String lastError;
 
+    record RefreshSettings(boolean renderTerritories, int interval, int fullRescanInterval,
+                           int entriesPerTick, int budgetMillis) {}
+
     MapRefresh(JavaPlugin plugin, PluginScheduler scheduler, TownyTerritorySource source, BlueMapRenderer renderer,
-               BlueMapPublisher publisher, boolean renderTerritories, int interval, int fullRescanInterval,
-               int entriesPerTick, int budgetMillis) {
+               BlueMapPublisher publisher, RefreshSettings settings) {
         this.plugin = plugin;
         this.scheduler = scheduler;
         this.source = source;
         this.renderer = renderer;
         this.publisher = publisher;
-        this.renderTerritories = renderTerritories;
-        this.interval = interval;
-        this.fullRescanInterval = fullRescanInterval;
-        this.entriesPerTick = entriesPerTick;
-        captureBudgetNanos = TimeUnit.MILLISECONDS.toNanos(budgetMillis);
+        this.settings = settings;
+        this.renderTerritories = settings.renderTerritories();
+        this.interval = settings.interval();
+        this.fullRescanInterval = settings.fullRescanInterval();
+        this.entriesPerTick = settings.entriesPerTick();
+        this.captureBudgetNanos = TimeUnit.MILLISECONDS.toNanos(settings.budgetMillis());
     }
 
     void start() {

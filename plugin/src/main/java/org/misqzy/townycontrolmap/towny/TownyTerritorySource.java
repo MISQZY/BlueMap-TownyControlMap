@@ -14,18 +14,14 @@ import org.misqzy.townycontrolmap.core.TerritorySnapshot;
 import org.misqzy.townycontrolmap.core.TerritorySnapshot.Nation;
 import org.misqzy.townycontrolmap.core.TerritorySnapshot.Town;
 import org.misqzy.townycontrolmap.integration.WarIntegrations;
+import org.misqzy.townycontrolmap.towny.TownyCaptureSession.CaptureOptions;
 import org.misqzy.townycontrolmap.towny.TownyCaptureSession.Captured;
 import org.misqzy.townycontrolmap.towny.TownyCaptureSession.TownData;
 
 public final class TownyTerritorySource {
     private final TownPlaceholderData placeholders;
     private final UnaryOperator<String> townNameFormatter;
-    private final Set<String> ignoredWorlds;
-    private final Set<String> ignoredTowns;
-    private final WarIntegrations warIntegrations;
-    private final boolean includeResidentNames;
-    private final int minTownBlocks;
-    private final int minResidents;
+    private final CaptureOptions captureOptions;
     private final Map<UUID, PreparedTown> preparedTowns = new HashMap<>();
     private final Map<UUID, Set<UUID>> nationTownIds = new HashMap<>();
     private final Map<UUID, Nation> preparedNations = new HashMap<>();
@@ -57,12 +53,8 @@ public final class TownyTerritorySource {
                                 boolean includeResidentNames, int minTownBlocks, int minResidents) {
         this.placeholders = placeholders;
         this.townNameFormatter = townNameFormatter;
-        this.ignoredWorlds = Set.copyOf(ignoredWorlds);
-        this.ignoredTowns = Set.copyOf(ignoredTowns);
-        this.warIntegrations = warIntegrations;
-        this.includeResidentNames = includeResidentNames;
-        this.minTownBlocks = minTownBlocks;
-        this.minResidents = minResidents;
+        this.captureOptions = new CaptureOptions(Set.copyOf(ignoredWorlds), Set.copyOf(ignoredTowns),
+                warIntegrations, includeResidentNames, placeholders != null, minTownBlocks, minResidents);
     }
 
     public boolean hasPlaceholders() {
@@ -70,7 +62,7 @@ public final class TownyTerritorySource {
     }
 
     public Set<UUID> activeWarTownIds() {
-        var sieges = warIntegrations.activeSiegesByTown().keySet();
+        var sieges = captureOptions.warIntegrations().activeSiegesByTown().keySet();
         if (underAttackTowns.isEmpty() && sieges.isEmpty()) {
             return Set.of();
         }
@@ -80,13 +72,12 @@ public final class TownyTerritorySource {
     }
 
     public boolean hasActiveFlagWar() {
-        return warIntegrations.hasActiveFlags();
+        return captureOptions.warIntegrations().hasActiveFlags();
     }
 
     public TownyCaptureSession begin(boolean includeTerritories, TownyChanges.Batch changes) {
         return Towny.getPlugin().isError() ? null : new TownyCaptureSession(
-                includeTerritories, changes, nationTownIds, ignoredWorlds, ignoredTowns,
-                warIntegrations, includeResidentNames, placeholders != null, minTownBlocks, minResidents);
+                includeTerritories, changes, nationTownIds, captureOptions);
     }
 
     private record PreparedTown(Town territory, List<UUID> residentIds, TownPlaceholderData.Values values) {}
@@ -126,7 +117,7 @@ public final class TownyTerritorySource {
         for (TownData town : captured.towns) {
             Town territory = null;
             boolean eligible = !town.plots().isEmpty()
-                    && (minTownBlocks <= 0 || town.plots().size() >= minTownBlocks);
+                    && (captureOptions.minTownBlocks() <= 0 || town.plots().size() >= captureOptions.minTownBlocks());
             if (eligible) {
                 var names = town.residentNames().stream().sorted().toList();
                 Nation nation = town.nation();

@@ -51,19 +51,21 @@ public final class TownyCaptureSession {
     private final List<TownData> collected = new ArrayList<>();
     private TownCursor town;
 
+    record CaptureOptions(Set<String> ignoredWorlds, Set<String> ignoredTowns, WarIntegrations warIntegrations,
+                          boolean includeResidentNames, boolean collectPlaceholders,
+                          int minTownBlocks, int minResidents) {}
+
     TownyCaptureSession(boolean includeTerritories, TownyChanges.Batch changes,
-                        Map<UUID, Set<UUID>> nationTownIds, Set<String> ignoredWorlds, Set<String> ignoredTowns,
-                        WarIntegrations warIntegrations, boolean includeResidentNames, boolean collectPlaceholders,
-                        int minTownBlocks, int minResidents) {
+                        Map<UUID, Set<UUID>> nationTownIds, CaptureOptions options) {
         this.includeTerritories = includeTerritories;
         this.full = changes.full();
-        this.ignoredWorlds = ignoredWorlds;
-        this.ignoredTowns = ignoredTowns;
-        this.warIntegrations = warIntegrations;
-        this.includeResidentNames = includeResidentNames;
-        this.collectPlaceholders = collectPlaceholders;
-        this.minTownBlocks = minTownBlocks;
-        this.minResidents = minResidents;
+        this.ignoredWorlds = options.ignoredWorlds();
+        this.ignoredTowns = options.ignoredTowns();
+        this.warIntegrations = options.warIntegrations();
+        this.includeResidentNames = options.includeResidentNames();
+        this.collectPlaceholders = options.collectPlaceholders();
+        this.minTownBlocks = options.minTownBlocks();
+        this.minResidents = options.minResidents();
         this.activeSieges = warIntegrations.activeSiegesByTown();
 
         var api = TownyAPI.getInstance();
