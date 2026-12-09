@@ -31,11 +31,7 @@ public enum CommandMessage {
     static Map<CommandMessage, String> load(ConfigurationSection messages) {
         var result = new EnumMap<CommandMessage, String>(CommandMessage.class);
         for (CommandMessage message : values()) {
-            Object value = messages.get(message.key);
-            if (!(value instanceof String text)) {
-                throw new IllegalArgumentException(message.key + " must be a string");
-            }
-            result.put(message, text);
+            result.put(message, YamlConfigReader.string(messages, message.key));
         }
         return Map.copyOf(result);
     }

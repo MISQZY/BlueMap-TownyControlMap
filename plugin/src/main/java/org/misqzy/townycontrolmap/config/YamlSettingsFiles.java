@@ -116,17 +116,7 @@ record YamlSettingsFiles(YamlConfiguration general, YamlConfiguration layers, Ya
         }
         Map<String, Map<String, String>> translations = new HashMap<>();
         keys.forEach(key -> translations.put(key, new HashMap<>()));
-        for (String locale : List.of("en", "ru")) {
-            addTranslations(translations, locale, bundled("localization/messages_" + locale + ".yaml"));
-        }
-        try (var files = Files.list(directory.resolve("localization"))) {
-            for (Path file : files.filter(Files::isRegularFile).toList()) {
-                var match = LOCALE_FILE.matcher(file.getFileName().toString());
-                if (match.matches()) {
-                    addTranslations(translations, match.group(1), YamlConfiguration.loadConfiguration(file.toFile()));
-                }
-            }
-        }
+        forEachLocaleConfig(directory, (locale, config) -> addTranslations(translations, locale, config));
         translations.replaceAll((layer, labels) -> Collections.unmodifiableSortedMap(new TreeMap<>(labels)));
         return Map.copyOf(translations);
     }
@@ -134,21 +124,31 @@ record YamlSettingsFiles(YamlConfiguration general, YamlConfiguration layers, Ya
     static Map<String, Map<String, String>> plotTypeTranslations(Path directory)
             throws IOException, InvalidConfigurationException {
         Map<String, Map<String, String>> byLocale = new HashMap<>();
+        forEachLocaleConfig(directory, (locale, config) ->
+                addSectionEntries(byLocale.computeIfAbsent(locale, ignored -> new HashMap<>()),
+                        config.getConfigurationSection("plot-types")));
+        byLocale.replaceAll((locale, entries) -> Map.copyOf(entries));
+        return Map.copyOf(byLocale);
+    }
+
+    @FunctionalInterface
+    private interface LocaleConfigConsumer {
+        void accept(String locale, ConfigurationSection config);
+    }
+
+    private static void forEachLocaleConfig(Path directory, LocaleConfigConsumer consumer)
+            throws IOException, InvalidConfigurationException {
         for (String locale : List.of("en", "ru")) {
-            addSectionEntries(byLocale.computeIfAbsent(locale, ignored -> new HashMap<>()),
-                    bundled("localization/messages_" + locale + ".yaml").getConfigurationSection("plot-types"));
+            consumer.accept(locale, bundled("localization/messages_" + locale + ".yaml"));
         }
         try (var files = Files.list(directory.resolve("localization"))) {
             for (Path file : files.filter(Files::isRegularFile).toList()) {
                 var match = LOCALE_FILE.matcher(file.getFileName().toString());
                 if (match.matches()) {
-                    addSectionEntries(byLocale.computeIfAbsent(match.group(1), ignored -> new HashMap<>()),
-                            YamlConfiguration.loadConfiguration(file.toFile()).getConfigurationSection("plot-types"));
+                    consumer.accept(match.group(1), YamlConfiguration.loadConfiguration(file.toFile()));
                 }
             }
         }
-        byLocale.replaceAll((locale, entries) -> Map.copyOf(entries));
-        return Map.copyOf(byLocale);
     }
 
     static Map<String, String> sectionEntries(ConfigurationSection section) {

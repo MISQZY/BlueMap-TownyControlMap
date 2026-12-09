@@ -19,33 +19,26 @@ public record IntegrationSettings(boolean placeholderApiEnabled, boolean flecton
     }
 
     static IntegrationSettings load(ConfigurationSection config) {
-        boolean placeholderApi = bool(config, "placeholderapi.enabled");
-        boolean pulseEnabled = bool(config, "flectonepulse.enabled");
-        boolean pulseDispatch = bool(config, "flectonepulse.message-dispatch");
-        boolean siegeWar = bool(config, "siegewar.enabled");
-        boolean townyWar = bool(config, "towny-war.enabled");
+        boolean placeholderApi = YamlConfigReader.bool(config, "placeholderapi.enabled");
+        boolean pulseEnabled = YamlConfigReader.bool(config, "flectonepulse.enabled");
+        boolean pulseDispatch = YamlConfigReader.bool(config, "flectonepulse.message-dispatch");
+        boolean siegeWar = YamlConfigReader.bool(config, "siegewar.enabled");
+        boolean townyWar = YamlConfigReader.bool(config, "towny-war.enabled");
 
         String path = "towny.town-names.replacements";
         var entries = config.getList(path);
         if (entries == null) {
-            throw new IllegalArgumentException(path + " must be a list");
+            throw YamlConfigReader.invalid(path, "a list");
         }
         var replacements = new ArrayList<NameReplacement>();
         for (Object entry : entries) {
             if (!(entry instanceof Map<?, ?> rule) || !(rule.get("from") instanceof String from) || from.isEmpty()
                     || !(rule.get("to") instanceof String to)) {
-                throw new IllegalArgumentException(path + " entries must have a non-empty from and a string to");
+                throw YamlConfigReader.invalid(path, "entries with a non-empty from and a string to");
             }
             replacements.add(new NameReplacement(from, to));
         }
         return new IntegrationSettings(placeholderApi, pulseEnabled && pulseDispatch, siegeWar, townyWar, replacements);
-    }
-
-    private static boolean bool(ConfigurationSection config, String path) {
-        if (config.get(path) instanceof Boolean value) {
-            return value;
-        }
-        throw new IllegalArgumentException(path + " must be a boolean");
     }
 
     public String formatTownName(String name) {
