@@ -11,6 +11,7 @@
     const visibilityStorageKey = "towny-control-map.hidden-layers";
     let appliedShapes = new WeakMap();
     let appliedPointLocales = new WeakMap();
+    let appliedSetStates = new WeakMap();
     let previousVisibility = loadVisibility();
     let button = null;
 
@@ -77,6 +78,7 @@
             settingsBody = body;
             appliedShapes = new WeakMap();
             appliedPointLocales = new WeakMap();
+            appliedSetStates = new WeakMap();
             labels = new URLSearchParams(body);
             if (labels.get("toolbar") !== "true" && button) {
                 restoreVisibility();
@@ -134,12 +136,16 @@
             if (set.data.label !== label) {
                 set.data.label = label;
             }
-            for (const marker of set.markers.values()) {
-                if (marker.data.type === "shape") {
-                    orderShape(marker, renderOrders.get(id));
-                } else if (marker.data.type === "poi") {
-                    localizePoint(marker, locale);
+            const markerState = `${locale}:${set.markers.size}`;
+            if (appliedSetStates.get(set) !== markerState) {
+                for (const marker of set.markers.values()) {
+                    if (marker.data.type === "shape") {
+                        orderShape(marker, renderOrders.get(id));
+                    } else if (marker.data.type === "poi") {
+                        localizePoint(marker, locale);
+                    }
                 }
+                appliedSetStates.set(set, markerState);
             }
         }
         if (button) {
@@ -298,5 +304,5 @@
         }).observe(mapContainer, {childList: true, subtree: true});
     }
     // BlueMap refreshes marker sets and visibility without emitting a toolbar event.
-    window.setInterval(updateControls, 250);
+    window.setInterval(updateControls, 500);
 })();
