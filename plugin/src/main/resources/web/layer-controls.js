@@ -7,6 +7,7 @@
     const renderOrders = new Map();
     const groupHeadings = new Map();
     const popupSelector = ".towny-control-map-popup";
+    const shapeDetailHolder = document.createElement("div");
     const activeTemplates = new WeakMap();
     const visibilityStorageKey = "towny-control-map.hidden-layers";
     let appliedShapes = new WeakMap();
@@ -213,10 +214,10 @@
             appliedShapeLocales.set(marker, locale);
             return;
         }
-        const holder = document.createElement("div");
-        holder.innerHTML = detail;
-        const popup = holder.querySelector(popupSelector);
+        shapeDetailHolder.innerHTML = detail;
+        const popup = shapeDetailHolder.querySelector(popupSelector);
         if (!popup) {
+            shapeDetailHolder.textContent = "";
             appliedShapeLocales.set(marker, locale);
             return;
         }
@@ -226,6 +227,7 @@
             || templates.find(item => item.dataset.townyLocale === language);
         const defaultNode = popup.querySelector(":scope > [data-towny-default]");
         const label = template?.dataset.townyLabel || defaultNode?.dataset.townyLabel;
+        shapeDetailHolder.textContent = "";
         if (label && marker.data.label !== label) {
             marker.data.label = label;
         }
