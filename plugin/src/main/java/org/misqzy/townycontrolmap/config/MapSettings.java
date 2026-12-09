@@ -69,7 +69,7 @@ public record MapSettings(int refreshTicks, int fullRescanTicks, int snapshotEnt
     }
 
     static OptionalDouble embeddedOpacity(Object value) {
-        return MapSettingsLoader.embeddedOpacity(value);
+        return LayerStyleReader.embeddedOpacity(value);
     }
 
     public MapSettings withoutLayerKind(TerritoryLayer.Kind kind) {
