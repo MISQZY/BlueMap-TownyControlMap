@@ -100,7 +100,8 @@ final class MapRefresh {
             if (capture == null && (ticksUntilScan == 0 || ticksUntilFull == 0)) {
                 ticksUntilScan = interval;
                 var map = renderTerritories ? BlueMapAPI.getInstance().orElse(null) : null;
-                var batch = changes.drain(ticksUntilFull == 0 || map != previousMap);
+                source.activeWarTownIds().forEach(changes::markTown);
+                var batch = changes.drain(ticksUntilFull == 0 || map != previousMap || source.hasActiveFlagWar());
                 if (batch.full()) {
                     ticksUntilFull = fullRescanInterval;
                 }

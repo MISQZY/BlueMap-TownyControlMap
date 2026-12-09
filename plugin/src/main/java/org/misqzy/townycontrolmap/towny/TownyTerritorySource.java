@@ -44,6 +44,7 @@ public final class TownyTerritorySource {
     private final Map<UUID, PreparedTown> preparedTowns = new HashMap<>();
     private final Map<UUID, Set<UUID>> nationTownIds = new HashMap<>();
     private final Map<UUID, Nation> preparedNations = new HashMap<>();
+    private final Set<UUID> underAttackTowns = new HashSet<>();
     private long totalClaimedPlots;
 
     public TownyTerritorySource(TownPlaceholderData placeholders, UnaryOperator<String> townNameFormatter) {
@@ -66,6 +67,20 @@ public final class TownyTerritorySource {
 
     public boolean hasPlaceholders() {
         return placeholders != null;
+    }
+
+    public Set<UUID> activeWarTownIds() {
+        var sieges = warIntegrations.activeSiegesByTown().keySet();
+        if (underAttackTowns.isEmpty() && sieges.isEmpty()) {
+            return Set.of();
+        }
+        var ids = new HashSet<>(underAttackTowns);
+        ids.addAll(sieges);
+        return ids;
+    }
+
+    public boolean hasActiveFlagWar() {
+        return warIntegrations.hasActiveFlags();
     }
 
     public Capture begin(boolean includeTerritories, TownyChanges.Batch changes) {
@@ -268,9 +283,11 @@ public final class TownyTerritorySource {
             preparedTowns.clear();
             nationTownIds.clear();
             preparedNations.clear();
+            underAttackTowns.clear();
             totalClaimedPlots = 0;
         } else {
             for (UUID changedId : captured.changedTowns) {
+                underAttackTowns.remove(changedId);
                 PreparedTown removed = preparedTowns.remove(changedId);
                 if (removed != null) {
                     if (removed.territory() != null && removed.territory().nation() != null) {
@@ -305,6 +322,9 @@ public final class TownyTerritorySource {
                 territory = new Town(town.id(), townNameFormatter.apply(town.name()), town.mayor(), names,
                         Set.copyOf(town.plots()), town.spawns(), town.color(), nation, town.nationColor(),
                         town.neutral(), town.ruined(), town.underAttack(), town.warStatus());
+                if (town.underAttack()) {
+                    underAttackTowns.add(town.id());
+                }
             }
             Nation effectiveNation = territory != null ? territory.nation() : town.nation();
             String king = effectiveNation != null ? effectiveNation.king() : "";

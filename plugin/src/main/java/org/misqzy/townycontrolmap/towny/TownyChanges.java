@@ -83,6 +83,10 @@ public final class TownyChanges implements Listener {
         fullScan = true;
     }
 
+    public synchronized void markTown(UUID id) {
+        add(id, towns);
+    }
+
     private synchronized void record(Event event, Supplier<UUID> id, boolean nation) {
         if (event.isAsynchronous()) {
             deferred.add(new DeferredChange(id, nation));

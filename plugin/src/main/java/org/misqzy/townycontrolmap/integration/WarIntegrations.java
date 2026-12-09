@@ -37,6 +37,18 @@ public final class WarIntegrations {
         return new WarIntegrations(siege, flagWar, logger);
     }
 
+    public boolean hasActiveFlags() {
+        if (flagWarReader == null) {
+            return false;
+        }
+        try {
+            return flagWarReader.hasAnyFlags();
+        } catch (ReflectiveOperationException | RuntimeException exception) {
+            logger.log(Level.WARNING, "Could not read FlagWar active cells", exception);
+            return false;
+        }
+    }
+
     public Map<UUID, SiegeInfo> activeSiegesByTown() {
         if (siegeReader == null) {
             return Map.of();
@@ -128,17 +140,23 @@ public final class WarIntegrations {
         }
     }
 
-    private record FlagWarReader(Method isUnderAttack, Method getCellsUnderAttack) {
+    private record FlagWarReader(Method isUnderAttack, Method getCellsUnderAttack, Method getAllCellsUnderAttack) {
         static FlagWarReader open(Logger logger) {
             try {
                 Class<?> api = Class.forName("io.github.townyadvanced.flagwar.FlagWarAPI");
                 return new FlagWarReader(
                         api.getMethod("isUnderAttack", Town.class),
-                        api.getMethod("getCellsUnderAttack", Town.class));
+                        api.getMethod("getCellsUnderAttack", Town.class),
+                        api.getMethod("getCellsUnderAttack"));
             } catch (ReflectiveOperationException exception) {
                 logger.log(Level.WARNING, "Could not bind FlagWar API", exception);
                 return null;
             }
+        }
+
+        boolean hasAnyFlags() throws ReflectiveOperationException {
+            Object raw = getAllCellsUnderAttack.invoke(null);
+            return raw instanceof List<?> list && !list.isEmpty();
         }
 
         int activeFlags(Town town) throws ReflectiveOperationException {
