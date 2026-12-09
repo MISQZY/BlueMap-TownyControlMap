@@ -1,8 +1,11 @@
 package org.misqzy.townycontrolmap.core;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.stream.IntStream;
 
@@ -27,37 +30,59 @@ final class PlotGeometry {
         }
         if (cells.size() == 1) {
             Cell only = cells.iterator().next();
-            return List.of(rectangle(only, only, cellSize));
+            return List.of(rectangle(only.x(), only.x(), only.z(), only.z(), cellSize));
         }
 
-        var sorted = cells.stream().sorted(ROW_ORDER).toList();
-        var strips = new ArrayList<Geometry>();
-        Cell start = sorted.getFirst();
+        Cell[] sorted = cells.toArray(Cell[]::new);
+        Arrays.sort(sorted, ROW_ORDER);
+
+        var strips = new ArrayList<Strip>();
+        Map<Long, Strip> lastBySpan = new HashMap<>();
+        Cell start = sorted[0];
         Cell end = start;
-        for (Cell cell : sorted.subList(1, sorted.size())) {
+        for (int index = 1; index < sorted.length; index++) {
+            Cell cell = sorted[index];
             if (cell.z() != end.z() || cell.x() != (long) end.x() + 1) {
-                strips.add(strip(start, end, cellSize));
+                addStrip(strips, lastBySpan, start.x(), end.x(), end.z());
                 start = cell;
             }
             end = cell;
         }
-        if (strips.isEmpty()) {
-            return List.of(rectangle(start, end, cellSize));
-        }
-        strips.add(strip(start, end, cellSize));
+        addStrip(strips, lastBySpan, start.x(), end.x(), end.z());
 
-        Geometry union = UnaryUnionOp.union(strips);
+        if (strips.size() == 1) {
+            Strip only = strips.getFirst();
+            return List.of(rectangle(only.x1, only.x2, only.z1, only.z2, cellSize));
+        }
+
+        var geometries = new ArrayList<Geometry>(strips.size());
+        for (Strip strip : strips) {
+            geometries.add(strip.toGeometry(cellSize));
+        }
+        Geometry union = UnaryUnionOp.union(geometries);
         union.normalize();
         return IntStream.range(0, union.getNumGeometries())
                 .mapToObj(index -> footprint((Polygon) union.getGeometryN(index)))
                 .toList();
     }
 
-    private static Footprint rectangle(Cell start, Cell end, int size) {
-        double x1 = (double) start.x() * size;
-        double x2 = ((double) end.x() + 1) * size;
-        double z1 = (double) start.z() * size;
-        double z2 = z1 + size;
+    private static void addStrip(List<Strip> strips, Map<Long, Strip> lastBySpan, int x1, int x2, int z) {
+        long spanKey = ((long) x1 << 32) | (x2 & 0xffffffffL);
+        Strip previous = lastBySpan.get(spanKey);
+        if (previous != null && previous.z2 == (long) z - 1) {
+            previous.z2 = z;
+            return;
+        }
+        Strip strip = new Strip(x1, x2, z, z);
+        strips.add(strip);
+        lastBySpan.put(spanKey, strip);
+    }
+
+    private static Footprint rectangle(int x1Cell, int x2Cell, int z1Cell, int z2Cell, int size) {
+        double x1 = (double) x1Cell * size;
+        double x2 = ((double) x2Cell + 1) * size;
+        double z1 = (double) z1Cell * size;
+        double z2 = ((double) z2Cell + 1) * size;
         return new Footprint(List.of(
                 new Point(x1, z1),
                 new Point(x1, z2),
@@ -66,10 +91,24 @@ final class PlotGeometry {
         ), List.of());
     }
 
-    private static Geometry strip(Cell start, Cell end, int size) {
-        double x = (double) start.x() * size;
-        double z = (double) start.z() * size;
-        return FACTORY.toGeometry(new Envelope(x, ((double) end.x() + 1) * size, z, z + size));
+    private static final class Strip {
+        private final int x1;
+        private final int x2;
+        private final int z1;
+        private int z2;
+
+        private Strip(int x1, int x2, int z1, int z2) {
+            this.x1 = x1;
+            this.x2 = x2;
+            this.z1 = z1;
+            this.z2 = z2;
+        }
+
+        private Geometry toGeometry(int size) {
+            return FACTORY.toGeometry(new Envelope(
+                    (double) x1 * size, ((double) x2 + 1) * size,
+                    (double) z1 * size, ((double) z2 + 1) * size));
+        }
     }
 
     private static Footprint footprint(Polygon polygon) {
