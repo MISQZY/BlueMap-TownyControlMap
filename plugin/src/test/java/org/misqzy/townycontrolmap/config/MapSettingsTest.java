@@ -301,4 +301,20 @@ class MapSettingsTest {
         assertEquals("Production", style.name());
         assertEquals(MapSettings.ColorSource.NATION, style.colorSource());
     }
+
+    @Test
+    void excludesLayersByKindWithoutMutatingOriginal() throws Exception {
+        MapSettings settings = MapSettings.load(directory);
+        TerritoryLayer atWar = new TerritoryLayer("at-war", TerritoryLayer.Kind.AT_WAR);
+        assertTrue(settings.layers().containsKey(atWar));
+        assertTrue(settings.plotTypes().containsKey(atWar));
+        assertTrue(settings.layerTranslations().containsKey(atWar));
+
+        MapSettings filtered = settings.withoutLayerKind(TerritoryLayer.Kind.AT_WAR);
+        assertFalse(filtered.layers().containsKey(atWar));
+        assertFalse(filtered.plotTypes().containsKey(atWar));
+        assertFalse(filtered.layerTranslations().containsKey(atWar));
+        assertTrue(filtered.layers().containsKey(TerritoryLayer.TOWNS));
+        assertTrue(settings.layers().containsKey(atWar));
+    }
 }

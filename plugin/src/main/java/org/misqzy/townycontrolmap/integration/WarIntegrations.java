@@ -37,6 +37,10 @@ public final class WarIntegrations {
         return new WarIntegrations(siege, flagWar, logger);
     }
 
+    public boolean isEnabled() {
+        return siegeReader != null || flagWarReader != null;
+    }
+
     public boolean hasActiveFlags() {
         if (flagWarReader == null) {
             return false;

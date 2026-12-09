@@ -21,6 +21,7 @@ import org.misqzy.townycontrolmap.bluemap.BlueMapRenderer;
 import org.misqzy.townycontrolmap.bluemap.BlueMapWebControls;
 import org.misqzy.townycontrolmap.config.CommandMessage;
 import org.misqzy.townycontrolmap.config.MapSettings;
+import org.misqzy.townycontrolmap.core.TerritoryLayer;
 import org.misqzy.townycontrolmap.integration.FlectonePulseMessages;
 import org.misqzy.townycontrolmap.integration.TownyPlaceholderExpansion;
 import org.misqzy.townycontrolmap.integration.WarIntegrations;
@@ -159,16 +160,6 @@ public final class TownyControlMapPlugin extends JavaPlugin {
                 stopRuntime();
                 settings = updated;
                 startRuntime();
-                var controls = webControls;
-                if (controls != null) {
-                    scheduler.runAsync(() -> {
-                        try {
-                            controls.update(updated);
-                        } catch (IOException exception) {
-                            getLogger().log(Level.WARNING, "Could not update BlueMap web controls", exception);
-                        }
-                    });
-                }
                 result = CommandMessage.RELOAD_SUCCESS;
             } catch (RuntimeException exception) {
                 getLogger().log(Level.WARNING, "Could not apply reloaded configuration", exception);
@@ -265,13 +256,29 @@ public final class TownyControlMapPlugin extends JavaPlugin {
             }
         }
 
-        boolean renderTerritories = !settings.layers().isEmpty();
+        var warIntegrations = WarIntegrations.create(getServer().getPluginManager(),
+                settings.integrations().siegeWarEnabled(), settings.integrations().townyWarEnabled(), getLogger());
+        MapSettings activeSettings = warIntegrations.isEnabled()
+                ? settings
+                : settings.withoutLayerKind(TerritoryLayer.Kind.AT_WAR);
+
+        var controls = webControls;
+        if (controls != null) {
+            controls.setSettings(activeSettings);
+            scheduler.runAsync(() -> {
+                try {
+                    controls.update(activeSettings);
+                } catch (IOException exception) {
+                    getLogger().log(Level.WARNING, "Could not update BlueMap web controls", exception);
+                }
+            });
+        }
+
+        boolean renderTerritories = !activeSettings.layers().isEmpty();
         if (renderTerritories || placeholders != null) {
-            var warIntegrations = WarIntegrations.create(getServer().getPluginManager(),
-                    settings.integrations().siegeWarEnabled(), settings.integrations().townyWarEnabled(), getLogger());
             var source = new TownyTerritorySource(placeholders, settings.integrations()::formatTownName,
                     settings.ignoredWorlds(), settings.ignoredTowns(), warIntegrations, settings.residentListLimit() > 0);
-            var renderer = new BlueMapRenderer(settings);
+            var renderer = new BlueMapRenderer(activeSettings);
             refresh = new MapRefresh(this, scheduler, source, renderer,
                     new BlueMapPublisher(renderer.emptyLayerSets()), renderTerritories, settings.refreshTicks(),
                     settings.fullRescanTicks(), settings.snapshotEntriesPerTick(), settings.snapshotBudgetMillis());

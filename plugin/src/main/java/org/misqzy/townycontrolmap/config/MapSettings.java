@@ -56,6 +56,35 @@ public record MapSettings(int refreshTicks, int fullRescanTicks, int snapshotEnt
                 groupTranslations, toolbarTranslations, spawnPoints, commandMessages);
     }
 
+    public MapSettings withoutLayerKind(TerritoryLayer.Kind kind) {
+        if (layers.keySet().stream().noneMatch(layer -> layer.kind() == kind)) {
+            return this;
+        }
+        var filteredLayers = new LinkedHashMap<TerritoryLayer, LayerStyle>();
+        layers.forEach((layer, style) -> {
+            if (layer.kind() != kind) {
+                filteredLayers.put(layer, style);
+            }
+        });
+        var filteredPlotTypes = new HashMap<TerritoryLayer, Set<String>>();
+        plotTypes.forEach((layer, types) -> {
+            if (layer.kind() != kind) {
+                filteredPlotTypes.put(layer, types);
+            }
+        });
+        var filteredTranslations = new HashMap<TerritoryLayer, Map<String, String>>();
+        layerTranslations.forEach((layer, translations) -> {
+            if (layer.kind() != kind) {
+                filteredTranslations.put(layer, translations);
+            }
+        });
+        return new MapSettings(refreshTicks, fullRescanTicks, snapshotEntriesPerTick, snapshotBudgetMillis,
+                residentListLimit, ignoredWorlds, ignoredTowns, Map.copyOf(filteredPlotTypes),
+                Map.copyOf(filteredLayers), townsToolbarButton, Map.copyOf(filteredTranslations),
+                integrations, groupTranslations, toolbarTranslations, spawnPoints, commandMessages,
+                plotTypeLabels, plotTypeTranslations);
+    }
+
     public static MapSettings load(Path directory) throws IOException, InvalidConfigurationException {
         var files = YamlSettingsFiles.load(directory);
         var config = files.layers();

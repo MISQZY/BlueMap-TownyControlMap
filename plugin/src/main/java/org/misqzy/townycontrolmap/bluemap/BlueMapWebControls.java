@@ -44,13 +44,17 @@ public final class BlueMapWebControls {
         BlueMapAPI.unregisterListener(enableListener);
     }
 
+    public synchronized void setSettings(MapSettings settings) {
+        this.settings = settings;
+    }
+
     public synchronized void update(MapSettings settings) throws IOException {
+        this.settings = settings;
         var api = BlueMapAPI.getInstance();
         if (api.isPresent()) {
             Path directory = api.get().getWebApp().getWebRoot().resolve(DIRECTORY);
             installAssets(directory, settings);
         }
-        this.settings = settings;
     }
 
     private synchronized void registerAssets(BlueMapAPI api) {
