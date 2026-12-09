@@ -4,6 +4,8 @@ import java.util.concurrent.TimeUnit;
 import java.util.logging.Level;
 
 import de.bluecolored.bluemap.api.BlueMapAPI;
+import lombok.Getter;
+import lombok.experimental.Accessors;
 import org.bukkit.event.HandlerList;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.misqzy.townycontrolmap.PluginScheduler.ScheduledTask;
@@ -33,7 +35,11 @@ final class MapRefresh {
     private TownyTerritorySource.Capture capture;
     private boolean processing;
     private ScheduledTask pendingTask;
+    @Getter
+    @Accessors(fluent = true)
     private Metrics lastUpdate;
+    @Getter
+    @Accessors(fluent = true)
     private String lastError;
 
     MapRefresh(JavaPlugin plugin, PluginScheduler scheduler, TownyTerritorySource source, BlueMapRenderer renderer,
@@ -68,14 +74,6 @@ final class MapRefresh {
         }
         capture = null;
         publisher.close();
-    }
-
-    Metrics lastUpdate() {
-        return lastUpdate;
-    }
-
-    String lastError() {
-        return lastError;
     }
 
     void requestFullRescan() {

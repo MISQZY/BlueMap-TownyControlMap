@@ -2,19 +2,17 @@ package org.misqzy.townycontrolmap.integration;
 
 import java.util.Locale;
 
+import lombok.AccessLevel;
+import lombok.RequiredArgsConstructor;
 import me.clip.placeholderapi.expansion.PlaceholderExpansion;
 import org.bukkit.OfflinePlayer;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.misqzy.townycontrolmap.towny.TownPlaceholderData;
 
+@RequiredArgsConstructor(access = AccessLevel.PRIVATE)
 public final class TownyPlaceholderExpansion extends PlaceholderExpansion {
     private final JavaPlugin plugin;
     private final TownPlaceholderData data;
-
-    private TownyPlaceholderExpansion(JavaPlugin plugin, TownPlaceholderData data) {
-        this.plugin = plugin;
-        this.data = data;
-    }
 
     public static Runnable start(JavaPlugin plugin, TownPlaceholderData data) {
         var expansion = new TownyPlaceholderExpansion(plugin, data);

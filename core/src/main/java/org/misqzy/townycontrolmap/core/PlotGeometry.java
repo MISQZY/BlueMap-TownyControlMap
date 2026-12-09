@@ -9,6 +9,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.stream.IntStream;
 
+import lombok.experimental.UtilityClass;
 import org.locationtech.jts.geom.Envelope;
 import org.locationtech.jts.geom.Geometry;
 import org.locationtech.jts.geom.GeometryFactory;
@@ -18,11 +19,10 @@ import org.locationtech.jts.operation.union.UnaryUnionOp;
 import org.misqzy.townycontrolmap.core.Footprint.Point;
 import org.misqzy.townycontrolmap.core.TerritorySnapshot.Cell;
 
+@UtilityClass
 final class PlotGeometry {
     private static final GeometryFactory FACTORY = new GeometryFactory();
     private static final Comparator<Cell> ROW_ORDER = Comparator.comparingInt(Cell::z).thenComparingInt(Cell::x);
-
-    private PlotGeometry() {}
 
     static List<Footprint> merge(Set<Cell> cells, int cellSize) {
         if (cells.isEmpty()) {

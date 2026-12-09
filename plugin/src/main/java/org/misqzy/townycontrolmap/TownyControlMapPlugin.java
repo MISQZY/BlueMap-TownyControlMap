@@ -1,15 +1,11 @@
 package org.misqzy.townycontrolmap;
 
 import java.io.IOException;
-import java.util.Arrays;
-import java.util.List;
-import java.util.Locale;
 import java.util.Objects;
-import java.util.concurrent.TimeUnit;
 import java.util.logging.Level;
 
-import com.palmergames.bukkit.towny.TownyAPI;
-
+import lombok.Getter;
+import lombok.experimental.Accessors;
 import org.bukkit.command.CommandSender;
 import org.bukkit.command.RemoteConsoleCommandSender;
 import org.bukkit.configuration.InvalidConfigurationException;
@@ -29,14 +25,14 @@ import org.misqzy.townycontrolmap.towny.TownPlaceholderData;
 import org.misqzy.townycontrolmap.towny.TownyTerritorySource;
 
 public final class TownyControlMapPlugin extends JavaPlugin {
-    private static final String RELOAD_PERMISSION = "townycontrolmap.reload";
-    private static final String RESCAN_PERMISSION = "townycontrolmap.rescan";
-    private static final String STATUS_PERMISSION = "townycontrolmap.status";
-    private static final String DEBUG_PERMISSION = "townycontrolmap.debug";
+    @Getter
+    @Accessors(fluent = true)
     private MapSettings settings;
     private PluginScheduler scheduler;
     private BlueMapWebControls webControls;
     private Runnable stopPlaceholders;
+    @Getter
+    @Accessors(fluent = true)
     private MapRefresh refresh;
     private boolean reloading;
     private ScheduledTask reloadTask;
@@ -63,71 +59,13 @@ public final class TownyControlMapPlugin extends JavaPlugin {
         scheduler = PluginScheduler.create(this);
 
         var command = Objects.requireNonNull(getCommand("townycontrolmap"));
-        command.setExecutor((sender, ignored, alias, args) -> handleCommand(sender, args));
-        command.setTabCompleter((sender, ignored, alias, args) -> {
-            if (args.length == 1) {
-                String prefix = args[0].toLowerCase(Locale.ROOT);
-                return List.of("reload", "rescan", "status", "debug").stream().filter(action -> action.startsWith(prefix))
-                        .filter(action -> sender.hasPermission(switch (action) {
-                            case "reload" -> RELOAD_PERMISSION;
-                            case "rescan" -> RESCAN_PERMISSION;
-                            case "debug" -> DEBUG_PERMISSION;
-                            default -> STATUS_PERMISSION;
-                        })).toList();
-            }
-            if (args.length == 2 && args[0].equalsIgnoreCase("debug") && sender.hasPermission(DEBUG_PERMISSION)) {
-                String prefix = args[1].toLowerCase(Locale.ROOT);
-                return TownyAPI.getInstance().getTowns().stream()
-                        .map(com.palmergames.bukkit.towny.object.Town::getName)
-                        .filter(name -> name.toLowerCase(Locale.ROOT).startsWith(prefix))
-                        .sorted()
-                        .toList();
-            }
-            return List.of();
-        });
+        var handler = new TownyControlCommand(this);
+        command.setExecutor(handler);
+        command.setTabCompleter(handler);
         startRuntime();
     }
 
-    private boolean handleCommand(CommandSender sender, String[] args) {
-        String action = args.length >= 1 ? args[0].toLowerCase(Locale.ROOT) : "";
-        if (action.equals("status") && args.length == 1) {
-            if (sender.hasPermission(STATUS_PERMISSION)) {
-                sendStatus(sender);
-            } else {
-                send(sender, CommandMessage.NO_PERMISSION);
-            }
-        } else if (action.equals("reload") && args.length == 1) {
-            if (sender.hasPermission(RELOAD_PERMISSION)) {
-                reloadSettings(sender);
-            } else {
-                send(sender, CommandMessage.NO_PERMISSION);
-            }
-        } else if (action.equals("rescan") && args.length == 1) {
-            if (sender.hasPermission(RESCAN_PERMISSION)) {
-                if (refresh != null) {
-                    refresh.requestFullRescan();
-                    send(sender, CommandMessage.RESCAN_STARTED);
-                } else {
-                    send(sender, CommandMessage.STATUS_WAITING);
-                }
-            } else {
-                send(sender, CommandMessage.NO_PERMISSION);
-            }
-        } else if (action.equals("debug")) {
-            if (!sender.hasPermission(DEBUG_PERMISSION)) {
-                send(sender, CommandMessage.NO_PERMISSION);
-            } else if (args.length < 2) {
-                send(sender, CommandMessage.DEBUG_USAGE);
-            } else {
-                sendDebug(sender, String.join(" ", Arrays.copyOfRange(args, 1, args.length)));
-            }
-        } else {
-            send(sender, CommandMessage.USAGE);
-        }
-        return true;
-    }
-
-    private void reloadSettings(CommandSender sender) {
+    void reloadSettings(CommandSender sender) {
         if (reloading) {
             send(sender, CommandMessage.RELOAD_IN_PROGRESS);
             return;
@@ -179,70 +117,16 @@ public final class TownyControlMapPlugin extends JavaPlugin {
         }
     }
 
-    private void send(CommandSender sender, CommandMessage key) {
+    void send(CommandSender sender, CommandMessage key) {
         send(sender, settings.commandMessages().get(key));
     }
 
-    private void send(CommandSender sender, String message) {
+    void send(CommandSender sender, String message) {
         if (settings.integrations().flectonePulseMessageDispatch() && sender instanceof Player player
                 && FlectonePulseMessages.trySend(player, ChatText.withPulsePalette(message), getLogger())) {
             return;
         }
         sender.sendMessage(ChatText.plain(message));
-    }
-
-    private void sendStatus(CommandSender sender) {
-        var stats = refresh == null ? null : refresh.lastUpdate();
-        String lastError = refresh == null ? null : refresh.lastError();
-        if (stats == null) {
-            send(sender, CommandMessage.STATUS_WAITING);
-        } else {
-            String message = settings.commandMessages().get(CommandMessage.STATUS)
-                    .replace("{mode}", settings.commandMessages().get(stats.full() ? CommandMessage.STATUS_FULL : CommandMessage.STATUS_DELTA))
-                    .replace("{age}", Long.toString(TimeUnit.NANOSECONDS.toSeconds(System.nanoTime() - stats.completedAt())))
-                    .replace("{scanned}", Integer.toString(stats.scannedTowns()))
-                    .replace("{towns}", Integer.toString(stats.towns()))
-                    .replace("{plots}", Long.toString(stats.plots()))
-                    .replace("{ticks}", Integer.toString(stats.captureTicks()))
-                    .replace("{capture}", milliseconds(stats.captureNanos()))
-                    .replace("{prepare}", milliseconds(stats.prepareNanos()))
-                    .replace("{render}", milliseconds(stats.renderNanos()))
-                    .replace("{publish}", milliseconds(stats.publishNanos()));
-            send(sender, message);
-        }
-        if (lastError != null) {
-            send(sender, settings.commandMessages().get(CommandMessage.STATUS_ERROR).replace("{error}", lastError));
-        }
-    }
-
-    private void sendDebug(CommandSender sender, String townName) {
-        var api = TownyAPI.getInstance();
-        var town = api.getTown(townName);
-        if (town == null && townName.contains(" ")) {
-            town = api.getTown(townName.replace(' ', '_'));
-        }
-        if (town == null) {
-            send(sender, settings.commandMessages().get(CommandMessage.DEBUG_NOT_FOUND).replace("{town}", townName));
-            return;
-        }
-        String world = town.getWorld() != null ? town.getWorld().getName() : "-";
-        var nation = town.getNationOrNull();
-        boolean ignored = settings.ignoredTowns().contains(town.getName().toLowerCase(Locale.ROOT))
-                || (town.getWorld() != null && settings.ignoredWorlds().contains(world.toLowerCase(Locale.ROOT)));
-        String message = settings.commandMessages().get(CommandMessage.DEBUG_INFO)
-                .replace("{town}", town.getName())
-                .replace("{world}", world)
-                .replace("{nation}", nation != null ? nation.getName() : "-")
-                .replace("{plots}", Integer.toString(town.getNumTownBlocks()))
-                .replace("{residents}", Integer.toString(town.getNumResidents()))
-                .replace("{ignored}", Boolean.toString(ignored))
-                .replace("{ruined}", Boolean.toString(town.isRuined()))
-                .replace("{neutral}", Boolean.toString(town.isNeutral()));
-        send(sender, message);
-    }
-
-    private static String milliseconds(long nanos) {
-        return String.format(Locale.ROOT, "%.2f", nanos / 1_000_000.0);
     }
 
     private void startRuntime() {
