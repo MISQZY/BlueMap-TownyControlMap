@@ -40,6 +40,7 @@ public final class TownyTerritorySource {
     private final Set<String> ignoredWorlds;
     private final Set<String> ignoredTowns;
     private final Map<UUID, PreparedTown> preparedTowns = new HashMap<>();
+    private final Map<UUID, Set<UUID>> nationTownIds = new HashMap<>();
     private final Map<UUID, Nation> preparedNations = new HashMap<>();
     private final Map<UUID, TownPlaceholderData.Values> residentsById = new HashMap<>();
     private long totalClaimedPlots;
@@ -92,13 +93,8 @@ public final class TownyTerritorySource {
                         if (nation != null) {
                             nation.getTowns().forEach(member -> changedTowns.add(member.getUUID()));
                         }
+                        changedTowns.addAll(nationTownIds.getOrDefault(id, Set.of()));
                     }
-                    preparedTowns.forEach((townId, prepared) -> {
-                        if (prepared.territory() != null && prepared.territory().nation() != null
-                                && changes.nations().contains(prepared.territory().nation().id())) {
-                            changedTowns.add(townId);
-                        }
-                    });
                 }
                 towns = changedTowns.stream().map(api::getTown).iterator();
             }
@@ -205,13 +201,14 @@ public final class TownyTerritorySource {
                     live.getAllOutpostSpawns().forEach(location -> addSpawn(spawns, location, SpawnType.OUTPOST));
                     color = mapColor(live.getMapColorHexCode());
                     if (liveNation != null) {
-                        String king = liveNation.hasKing() ? liveNation.getKing().getName() : "";
-                        boolean nationNeutral = liveNation.isNeutral();
-                        List<String> enemies = liveNation.getEnemies().stream()
-                                .map(com.palmergames.bukkit.towny.object.Nation::getName).sorted().toList();
-                        nation = nations.computeIfAbsent(liveNation.getUUID(),
-                                key -> new Nation(key, nationName, king, mapColor(liveNation.getMapColorHexCode()),
-                                        spawn(liveNation.getSpawnOrNull(), SpawnType.NATION), nationNeutral, enemies));
+                        nation = nations.computeIfAbsent(liveNation.getUUID(), key -> {
+                            String king = liveNation.hasKing() ? liveNation.getKing().getName() : "";
+                            boolean nationNeutral = liveNation.isNeutral();
+                            List<String> enemies = liveNation.getEnemies().stream()
+                                    .map(com.palmergames.bukkit.towny.object.Nation::getName).toList();
+                            return new Nation(key, nationName, king, mapColor(liveNation.getMapColorHexCode()),
+                                    spawn(liveNation.getSpawnOrNull(), SpawnType.NATION), nationNeutral, enemies);
+                        });
                         nationalColor = mapColor(live.getNationMapColorHexCode());
                     }
                 }
@@ -256,6 +253,7 @@ public final class TownyTerritorySource {
     public Prepared prepare(Captured captured) {
         if (captured.full) {
             preparedTowns.clear();
+            nationTownIds.clear();
             preparedNations.clear();
             residentsById.clear();
             totalClaimedPlots = 0;
@@ -263,6 +261,15 @@ public final class TownyTerritorySource {
             for (UUID changedId : captured.changedTowns) {
                 PreparedTown removed = preparedTowns.remove(changedId);
                 if (removed != null) {
+                    if (removed.territory() != null && removed.territory().nation() != null) {
+                        Set<UUID> members = nationTownIds.get(removed.territory().nation().id());
+                        if (members != null) {
+                            members.remove(changedId);
+                            if (members.isEmpty()) {
+                                nationTownIds.remove(removed.territory().nation().id());
+                            }
+                        }
+                    }
                     totalClaimedPlots -= removed.values().claimedPlots();
                     if (placeholders != null) {
                         removed.residentIds().forEach(id -> residentsById.remove(id, removed.values()));
@@ -274,12 +281,18 @@ public final class TownyTerritorySource {
             Town territory = null;
             if (!town.plots().isEmpty()) {
                 var names = town.residentNames().stream().sorted().toList();
-                territory = new Town(town.id(), townNameFormatter.apply(town.name()), town.mayor(), names,
-                        Set.copyOf(town.plots()), town.spawns(), town.color(), town.nation(), town.nationColor(),
-                        town.neutral(), town.ruined());
-                if (town.nation() != null) {
-                    preparedNations.put(town.nation().id(), town.nation());
+                Nation nation = town.nation();
+                if (nation != null) {
+                    nation = preparedNations.compute(nation.id(), (id, existing) -> {
+                        List<String> sortedEnemies = town.nation().enemies().stream().sorted().toList();
+                        return new Nation(id, town.nation().name(), town.nation().king(), town.nation().mapColor(),
+                                town.nation().spawn(), town.nation().neutral(), sortedEnemies);
+                    });
+                    nationTownIds.computeIfAbsent(nation.id(), ignored -> new HashSet<>()).add(town.id());
                 }
+                territory = new Town(town.id(), townNameFormatter.apply(town.name()), town.mayor(), names,
+                        Set.copyOf(town.plots()), town.spawns(), town.color(), nation, town.nationColor(),
+                        town.neutral(), town.ruined());
             }
             var values = new TownPlaceholderData.Values(town.name(), town.nationName(), town.residentCount(), town.claimedPlots());
             preparedTowns.put(town.id(), new PreparedTown(territory, town.residentIds(), values));
