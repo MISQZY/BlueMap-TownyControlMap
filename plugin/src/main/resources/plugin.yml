@@ -20,3 +20,6 @@ permissions:
   townycontrolmap.status:
     description: View BlueMap-TownyControlMap update metrics.
     default: op
+  townycontrolmap.debug:
+    description: Inspect why a Towny town is shown or omitted on BlueMap.
+    default: op

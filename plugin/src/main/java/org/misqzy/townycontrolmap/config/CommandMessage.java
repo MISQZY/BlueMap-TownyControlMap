@@ -17,7 +17,10 @@ public enum CommandMessage {
     STATUS_WAITING("status-waiting"),
     STATUS_ERROR("status-error"),
     STATUS_FULL("status-full"),
-    STATUS_DELTA("status-delta");
+    STATUS_DELTA("status-delta"),
+    DEBUG_USAGE("debug-usage"),
+    DEBUG_NOT_FOUND("debug-not-found"),
+    DEBUG_INFO("debug-info");
 
     private final String key;
 

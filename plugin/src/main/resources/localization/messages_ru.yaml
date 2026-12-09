@@ -6,7 +6,7 @@ toolbar:
   hide: Скрыть слои Towny
   show: Восстановить слои Towny
 commands:
-  usage: '<fcolor:1>Команды: <fcolor:2>/tcm reload<fcolor:1>, <fcolor:2>/tcm rescan <fcolor:1>и <fcolor:2>/tcm status'
+  usage: '<fcolor:1>Команды: <fcolor:2>/tcm reload<fcolor:1>, <fcolor:2>/tcm rescan<fcolor:1>, <fcolor:2>/tcm status <fcolor:1>и <fcolor:2>/tcm debug <town>'
   no-permission: '<fcolor:1>Недостаточно прав для этой команды <fcolor:2>BlueMap-TownyControlMap<fcolor:1>.'
   reload-started: '<fcolor:1>Перезагрузка настроек <fcolor:2>BlueMap-TownyControlMap<fcolor:1>…'
   reload-in-progress: '<fcolor:1>Перезагрузка настроек <fcolor:2>BlueMap-TownyControlMap <fcolor:1>уже выполняется.'
@@ -18,6 +18,9 @@ commands:
   status-full: полный
   status-delta: по изменениям
   status: '<fcolor:1>Последний снимок: <fcolor:2>{mode}<fcolor:1>, <fcolor:2>{age}<fcolor:1> с назад (<fcolor:2>{ticks}<fcolor:1> тиков). Городов считано: <fcolor:2>{scanned}/{towns}<fcolor:1>, участков: <fcolor:2>{plots}<fcolor:1>. Время (мс): сбор <fcolor:2>{capture}<fcolor:1>, подготовка <fcolor:2>{prepare}<fcolor:1>, рендер <fcolor:2>{render}<fcolor:1>, публикация <fcolor:2>{publish}<fcolor:1>.'
+  debug-usage: '<fcolor:1>Использование: <fcolor:2>/tcm debug <город>'
+  debug-not-found: '<fcolor:1>Город <fcolor:2>{town} <fcolor:1>не найден в Towny.'
+  debug-info: '<fcolor:2>{town} <fcolor:1>· мир: <fcolor:2>{world}<fcolor:1>, нация: <fcolor:2>{nation}<fcolor:1>, участков: <fcolor:2>{plots}<fcolor:1>, жителей: <fcolor:2>{residents}<fcolor:1>, игнорируется: <fcolor:2>{ignored}<fcolor:1>, руины: <fcolor:2>{ruined}<fcolor:1>, нейтральный: <fcolor:2>{neutral}<fcolor:1>.'
 points:
   town-spawn:
     label: 'Город · {town}'

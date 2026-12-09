@@ -6,7 +6,7 @@ toolbar:
   hide: Hide Towny layers
   show: Restore Towny layers
 commands:
-  usage: '<fcolor:1>Usage: <fcolor:2>/tcm reload<fcolor:1>, <fcolor:2>/tcm rescan <fcolor:1>or <fcolor:2>/tcm status'
+  usage: '<fcolor:1>Usage: <fcolor:2>/tcm reload<fcolor:1>, <fcolor:2>/tcm rescan<fcolor:1>, <fcolor:2>/tcm status <fcolor:1>or <fcolor:2>/tcm debug <town>'
   no-permission: '<fcolor:1>You do not have permission to use this <fcolor:2>BlueMap-TownyControlMap <fcolor:1>command.'
   reload-started: '<fcolor:1>Reloading <fcolor:2>BlueMap-TownyControlMap <fcolor:1>settings…'
   reload-in-progress: '<fcolor:2>BlueMap-TownyControlMap <fcolor:1>settings are already reloading.'
@@ -18,6 +18,9 @@ commands:
   status-full: full
   status-delta: incremental
   status: '<fcolor:1>Last snapshot: <fcolor:2>{mode}<fcolor:1>, <fcolor:2>{age}<fcolor:1> s ago (<fcolor:2>{ticks}<fcolor:1> ticks). Towns scanned: <fcolor:2>{scanned}/{towns}<fcolor:1>, claims: <fcolor:2>{plots}<fcolor:1>. Time (ms): capture <fcolor:2>{capture}<fcolor:1>, prepare <fcolor:2>{prepare}<fcolor:1>, render <fcolor:2>{render}<fcolor:1>, publish <fcolor:2>{publish}<fcolor:1>.'
+  debug-usage: '<fcolor:1>Usage: <fcolor:2>/tcm debug <town>'
+  debug-not-found: '<fcolor:1>Town <fcolor:2>{town} <fcolor:1>was not found in Towny.'
+  debug-info: '<fcolor:2>{town} <fcolor:1>· world: <fcolor:2>{world}<fcolor:1>, nation: <fcolor:2>{nation}<fcolor:1>, plots: <fcolor:2>{plots}<fcolor:1>, residents: <fcolor:2>{residents}<fcolor:1>, ignored: <fcolor:2>{ignored}<fcolor:1>, ruined: <fcolor:2>{ruined}<fcolor:1>, neutral: <fcolor:2>{neutral}<fcolor:1>.'
 points:
   town-spawn:
     label: 'Town · {town}'
