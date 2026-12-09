@@ -32,6 +32,7 @@ public final class TerritoryProjection {
     public Map<UUID, List<Area>> project(TerritorySnapshot snapshot) {
         Map<UUID, ProjectedTown> projected = new HashMap<>();
         Set<UUID> changedNations = new HashSet<>();
+        Set<UUID> touchedWorlds = new HashSet<>();
         boolean changed = snapshot.towns().size() != previous.size();
         for (var entry : snapshot.towns().entrySet()) {
             Town town = entry.getValue();
@@ -39,9 +40,11 @@ public final class TerritoryProjection {
             if (cached == null || cached.cellSize() != snapshot.cellSize() || !cached.town().equals(town)) {
                 if (cached != null) {
                     untrackNationTown(changedNations, cached.town());
+                    cached.areas().forEach(area -> touchedWorlds.add(area.world()));
                 }
                 trackNationTown(changedNations, town);
-                cached = new ProjectedTown(snapshot.cellSize(), town, projectTown(town, snapshot.cellSize()));
+                cached = projectTown(town, snapshot.cellSize(), cached);
+                cached.areas().forEach(area -> touchedWorlds.add(area.world()));
                 changed = true;
             }
             projected.put(entry.getKey(), cached);
@@ -59,13 +62,22 @@ public final class TerritoryProjection {
         previous.forEach((id, town) -> {
             if (!projected.containsKey(id)) {
                 untrackNationTown(changedNations, town.town());
+                town.areas().forEach(area -> touchedWorlds.add(area.world()));
             }
         });
         previous = Map.copyOf(projected);
         if (layers.contains(TerritoryLayer.NATIONS)) {
-            projectNations(snapshot, worlds, changedNations);
+            projectNations(snapshot, worlds, changedNations, touchedWorlds);
         }
-        worlds.replaceAll((world, areas) -> List.copyOf(areas));
+        worlds.replaceAll((world, areas) -> {
+            if (!touchedWorlds.contains(world)) {
+                List<Area> reused = previousWorlds.get(world);
+                if (reused != null) {
+                    return reused;
+                }
+            }
+            return List.copyOf(areas);
+        });
         previousWorlds = Map.copyOf(worlds);
         return previousWorlds;
     }
@@ -92,7 +104,9 @@ public final class TerritoryProjection {
         }
     }
 
-    private List<Area> projectTown(Town town, int cellSize) {
+    private ProjectedTown projectTown(Town town, int cellSize, ProjectedTown previousTown) {
+        Map<Set<Cell>, List<Footprint>> previousGeometries =
+                previousTown != null && previousTown.cellSize() == cellSize ? previousTown.geometries() : Map.of();
         Map<AreaKey, Set<Cell>> groups = new HashMap<>();
         boolean atWar = town.nation() != null && !town.nation().enemies().isEmpty();
         for (Plot plot : town.plots()) {
@@ -115,7 +129,10 @@ public final class TerritoryProjection {
         List<String> enemies = town.nation() == null ? List.of() : town.nation().enemies();
         groups.forEach((key, cells) -> {
             Group group = key.group();
-            var footprints = geometries.computeIfAbsent(cells, sameCells -> PlotGeometry.merge(sameCells, cellSize));
+            var footprints = geometries.computeIfAbsent(cells, sameCells -> {
+                List<Footprint> cached = previousGeometries.get(sameCells);
+                return cached != null ? cached : PlotGeometry.merge(sameCells, cellSize);
+            });
             String id = group.id().isEmpty() ? town.id().toString() : town.id() + "." + group.id();
             String nation = town.nation() == null ? "" : town.nation().name();
             String king = town.nation() == null ? "" : town.nation().king();
@@ -124,10 +141,11 @@ public final class TerritoryProjection {
                     neutral, town.ruined(), enemies, footprints,
                     spawnsByWorld.getOrDefault(key.world(), List.of()), town.mapColor(), town.nationMapColor(), null));
         });
-        return List.copyOf(areas);
+        return new ProjectedTown(cellSize, town, List.copyOf(areas), Map.copyOf(geometries));
     }
 
-    private void projectNations(TerritorySnapshot snapshot, Map<UUID, List<Area>> worlds, Set<UUID> changedNations) {
+    private void projectNations(TerritorySnapshot snapshot, Map<UUID, List<Area>> worlds, Set<UUID> changedNations,
+                                Set<UUID> touchedWorlds) {
         if (changedNations.isEmpty()) {
             previousNations.forEach((key, cached) ->
                     worlds.computeIfAbsent(key.world(), ignored -> new ArrayList<>()).add(cached.area()));
@@ -160,6 +178,8 @@ public final class TerritoryProjection {
         previousNations.forEach((key, cached) -> {
             if (!changedNations.contains(key.nation().id())) {
                 next.put(key, cached);
+            } else {
+                touchedWorlds.add(key.world());
             }
         });
         territories.forEach((key, territory) -> {
@@ -171,6 +191,7 @@ public final class TerritoryProjection {
             var cached = previousNations.get(key);
             if (cached == null || cached.cellSize() != snapshot.cellSize() || !cached.cells().equals(territory.cells)
                     || !cached.spawns().equals(territory.spawns)) {
+                touchedWorlds.add(key.world());
                 var area = new Area(key.world(), TerritoryLayer.NATIONS, key.nation().id().toString(), "",
                         key.nation().name(), "", key.nation().king(), territory.cells.size(), List.of(), "", "", -1.0,
                         key.nation().neutral(), false, key.nation().enemies(),
@@ -201,7 +222,7 @@ public final class TerritoryProjection {
 
     private record AreaKey(UUID world, TerritoryLayer layer, Group group) {}
 
-    private record ProjectedTown(int cellSize, Town town, List<Area> areas) {}
+    private record ProjectedTown(int cellSize, Town town, List<Area> areas, Map<Set<Cell>, List<Footprint>> geometries) {}
 
     private record NationWorld(Nation nation, UUID world) {}
 
