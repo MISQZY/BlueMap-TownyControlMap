@@ -34,6 +34,9 @@ class MapSettingsTest {
         assertEquals(Set.of("shop", "arena", "embassy", "farm", "bank"),
                 settings.plotTypes().get(TerritoryLayer.TARGET_PLOTS));
         assertEquals("Города", settings.layers().get(TerritoryLayer.TOWNS).name());
+        assertEquals("Банк", settings.plotTypeLabels().get("bank"));
+        assertEquals("Bank", settings.plotTypeTranslations().get("en").get("bank"));
+        assertEquals("Банк", settings.plotTypeTranslations().get("ru").get("bank"));
         assertTrue(settings.layers().get(TerritoryLayer.TOWNS).popupTranslations().get("ru").contains("Жители"));
         assertTrue(settings.townsToolbarButton());
     }

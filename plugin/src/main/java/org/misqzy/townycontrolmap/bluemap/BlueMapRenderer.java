@@ -134,13 +134,15 @@ public final class BlueMapRenderer {
     private void addMarkers(Map<String, Marker> markers, LayerStyle style, Area area) {
         List<String> residents = area.residents();
         int visible = Math.min(residents.size(), settings.residentListLimit());
+        String rawType = area.type();
+        String displayType = rawType.isEmpty() ? "" : settings.plotTypeLabels().getOrDefault(rawType, rawType);
         Map<String, String> values = Map.ofEntries(
                 Map.entry("town", area.town()),
                 Map.entry("nation", area.nation()),
                 Map.entry("mayor", area.mayor()),
                 Map.entry("king", area.king()),
                 Map.entry("owner", area.owner()),
-                Map.entry("type", area.type()),
+                Map.entry("type", displayType),
                 Map.entry("price", formatPrice(area.price())),
                 Map.entry("enemies", String.join(", ", area.enemies())),
                 Map.entry("enemy-count", Integer.toString(area.enemies().size())),
@@ -151,7 +153,7 @@ public final class BlueMapRenderer {
                 Map.entry("residents", String.join(", ", residents.subList(0, visible)))
         );
         String label = expand(style.label(), values, false);
-        String detail = detail(style.popup(), style.popupTranslations(), values);
+        String detail = detail(style.popup(), style.popupTranslations(), values, rawType);
         Integer rgb = switch (style.colorSource()) {
             case FIXED -> null;
             case TOWN -> area.townColor();
@@ -213,12 +215,12 @@ public final class BlueMapRenderer {
                 .position(spawn.x(), spawn.y(), spawn.z())
                 .icon(style.icon(), style.anchorX(), style.anchorY())
                 .label(expand(style.label(), values, false))
-                .detail(detail(style.label(), style.translations(), values))
+                .detail(detail(style.label(), style.translations(), values, ""))
                 .build();
         markers.put(id + "." + spawn.type().key() + "." + index, marker);
     }
 
-    private static String detail(String template, Map<String, String> translations, Map<String, String> values) {
+    private String detail(String template, Map<String, String> translations, Map<String, String> values, String rawType) {
         String fallback = expand(template, values, true);
         if (translations.isEmpty()) {
             return fallback;
@@ -228,7 +230,8 @@ public final class BlueMapRenderer {
         boolean hasTranslation = false;
         // Keep the server-rendered popup visible when the browser script is unavailable.
         for (var entry : ordered.entrySet()) {
-            String html = expand(entry.getValue(), values, true);
+            Map<String, String> localized = localizedValues(values, rawType, entry.getKey());
+            String html = expand(entry.getValue(), localized, true);
             variants.append("<template data-towny-locale=\"").append(escapeHtml(entry.getKey())).append('\"');
             if (html.equals(fallback)) {
                 variants.append(" data-towny-fallback>");
@@ -243,6 +246,19 @@ public final class BlueMapRenderer {
         }
         return "<div class=\"towny-control-map-popup\"><div data-towny-default>" + fallback
                 + "</div><div data-towny-translated hidden></div>" + variants + "</div>";
+    }
+
+    private Map<String, String> localizedValues(Map<String, String> values, String rawType, String locale) {
+        if (rawType.isEmpty()) {
+            return values;
+        }
+        String translated = settings.plotTypeTranslations().getOrDefault(locale, Map.of()).get(rawType);
+        if (translated == null || translated.equals(values.get("type"))) {
+            return values;
+        }
+        var copy = new HashMap<>(values);
+        copy.put("type", translated);
+        return copy;
     }
 
     private static float height(LayerStyle style, Area area, Shape outline) {

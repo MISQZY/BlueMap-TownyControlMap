@@ -281,4 +281,27 @@ class BlueMapRendererTest {
         assertTrue(detail.contains("<template data-towny-locale=\"ru\"><b>A&amp;B</b> Жители (1): &lt;Alex&gt;</template>"));
         assertFalse(detail.contains("<Alex>"));
     }
+
+    @Test
+    void localizesPlotTypePlaceholdersPerLocale() {
+        UUID world = UUID.randomUUID();
+        UUID townId = UUID.randomUUID();
+        String template = "<b>{type}</b><br>{town}";
+        var style = new LayerStyle("Target plots", true, 30, 30, HeightMode.FIXED, 64, 0, false,
+                new LayerColor(0xCF8D32, 1), 2, new LayerColor(0xCF8D32, 0.44f), "{type} · {town}",
+                template, Map.of("en", template, "ru", template), ColorSource.FIXED);
+        var renderer = new BlueMapRenderer(new MapSettings(100, 1200, 512, 2, 10, Set.of(), Set.of(),
+                Map.of(TerritoryLayer.TARGET_PLOTS, Set.of("bank")), Map.of(TerritoryLayer.TARGET_PLOTS, style),
+                true, Map.of(), new IntegrationSettings(false, false, List.of()), Map.of(), Map.of(), Map.of(), Map.of(),
+                Map.of("bank", "Bank"), Map.of("en", Map.of("bank", "Bank"), "ru", Map.of("bank", "Банк"))));
+        var town = new Town(townId, "Capital", List.of(),
+                Set.of(new Plot(world, new Cell(0, 0), "bank", null)), List.of());
+
+        var markers = renderer.render(new TerritorySnapshot(16, Map.of(townId, town)))
+                .get(world).get(TerritoryLayer.TARGET_PLOTS).getMarkers();
+        var marker = assertInstanceOf(ShapeMarker.class, markers.get(townId + ".bank.0"));
+        assertEquals("Bank · Capital", marker.getLabel());
+        assertTrue(marker.getDetail().contains("<div data-towny-default><b>Bank</b><br>Capital</div>"));
+        assertTrue(marker.getDetail().contains("<template data-towny-locale=\"ru\"><b>Банк</b><br>Capital</template>"));
+    }
 }

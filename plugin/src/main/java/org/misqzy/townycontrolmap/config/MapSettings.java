@@ -28,7 +28,22 @@ public record MapSettings(int refreshTicks, int fullRescanTicks, int snapshotEnt
                           Map<TerritoryLayer, Map<String, String>> layerTranslations, IntegrationSettings integrations,
                           Map<String, Map<String, String>> groupTranslations,
                           Map<String, Map<String, String>> toolbarTranslations, Map<SpawnType, PointStyle> spawnPoints,
-                          Map<CommandMessage, String> commandMessages) {
+                          Map<CommandMessage, String> commandMessages,
+                          Map<String, String> plotTypeLabels,
+                          Map<String, Map<String, String>> plotTypeTranslations) {
+    public MapSettings(int refreshTicks, int fullRescanTicks, int snapshotEntriesPerTick, int snapshotBudgetMillis, int residentListLimit,
+                       Set<String> ignoredWorlds, Set<String> ignoredTowns,
+                       Map<TerritoryLayer, Set<String>> plotTypes,
+                       Map<TerritoryLayer, LayerStyle> layers, boolean townsToolbarButton,
+                       Map<TerritoryLayer, Map<String, String>> layerTranslations, IntegrationSettings integrations,
+                       Map<String, Map<String, String>> groupTranslations,
+                       Map<String, Map<String, String>> toolbarTranslations, Map<SpawnType, PointStyle> spawnPoints,
+                       Map<CommandMessage, String> commandMessages) {
+        this(refreshTicks, fullRescanTicks, snapshotEntriesPerTick, snapshotBudgetMillis, residentListLimit,
+                ignoredWorlds, ignoredTowns, plotTypes, layers, townsToolbarButton, layerTranslations, integrations,
+                groupTranslations, toolbarTranslations, spawnPoints, commandMessages, Map.of(), Map.of());
+    }
+
     public MapSettings(int refreshTicks, int fullRescanTicks, int snapshotEntriesPerTick, int snapshotBudgetMillis, int residentListLimit,
                        Map<TerritoryLayer, Set<String>> plotTypes,
                        Map<TerritoryLayer, LayerStyle> layers, boolean townsToolbarButton,
@@ -118,7 +133,9 @@ public record MapSettings(int refreshTicks, int fullRescanTicks, int snapshotEnt
                         "custom", translations.getOrDefault("groups.custom", Map.of())),
                 Map.of("hide", translations.getOrDefault("toolbar.hide", Map.of()),
                         "show", translations.getOrDefault("toolbar.show", Map.of())),
-                pointStyles(config, files.messages(), translations), CommandMessage.load(files.messages()));
+                pointStyles(config, files.messages(), translations), CommandMessage.load(files.messages()),
+                YamlSettingsFiles.sectionEntries(files.messages().getConfigurationSection("plot-types")),
+                YamlSettingsFiles.plotTypeTranslations(directory));
     }
 
     private static Map<SpawnType, PointStyle> pointStyles(ConfigurationSection config, ConfigurationSection messages,

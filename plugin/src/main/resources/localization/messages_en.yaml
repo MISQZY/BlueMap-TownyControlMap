@@ -50,3 +50,14 @@ layers:
     name: Target plots
     marker-label: '{type} · {town}'
     popup: '<strong>{type}</strong><br>{town}'
+plot-types:
+  default: Default
+  shop: Shop
+  arena: Arena
+  embassy: Embassy
+  wilds: Wilds
+  inn: Inn
+  jail: Jail
+  farm: Farm
+  bank: Bank
+  outpost: Outpost

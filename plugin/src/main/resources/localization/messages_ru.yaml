@@ -50,3 +50,14 @@ layers:
     name: Целевые участки
     marker-label: '{type} · {town}'
     popup: '<strong>{type}</strong><br>{town}'
+plot-types:
+  default: Обычный
+  shop: Магазин
+  arena: Арена
+  embassy: Посольство
+  wilds: Дикие земли
+  inn: Таверна
+  jail: Тюрьма
+  farm: Ферма
+  bank: Банк
+  outpost: Аванпост

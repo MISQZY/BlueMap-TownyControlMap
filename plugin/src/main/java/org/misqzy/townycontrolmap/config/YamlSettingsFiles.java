@@ -131,6 +131,46 @@ record YamlSettingsFiles(YamlConfiguration general, YamlConfiguration layers, Ya
         return Map.copyOf(translations);
     }
 
+    static Map<String, Map<String, String>> plotTypeTranslations(Path directory)
+            throws IOException, InvalidConfigurationException {
+        Map<String, Map<String, String>> byLocale = new HashMap<>();
+        for (String locale : List.of("en", "ru")) {
+            addSectionEntries(byLocale.computeIfAbsent(locale, ignored -> new HashMap<>()),
+                    bundled("localization/messages_" + locale + ".yaml").getConfigurationSection("plot-types"));
+        }
+        try (var files = Files.list(directory.resolve("localization"))) {
+            for (Path file : files.filter(Files::isRegularFile).toList()) {
+                var match = LOCALE_FILE.matcher(file.getFileName().toString());
+                if (match.matches()) {
+                    addSectionEntries(byLocale.computeIfAbsent(match.group(1), ignored -> new HashMap<>()),
+                            YamlConfiguration.loadConfiguration(file.toFile()).getConfigurationSection("plot-types"));
+                }
+            }
+        }
+        byLocale.replaceAll((locale, entries) -> Map.copyOf(entries));
+        return Map.copyOf(byLocale);
+    }
+
+    static Map<String, String> sectionEntries(ConfigurationSection section) {
+        if (section == null) {
+            return Map.of();
+        }
+        Map<String, String> entries = new HashMap<>();
+        addSectionEntries(entries, section);
+        return Map.copyOf(entries);
+    }
+
+    private static void addSectionEntries(Map<String, String> target, ConfigurationSection section) {
+        if (section == null) {
+            return;
+        }
+        for (String key : section.getKeys(false)) {
+            if (section.get(key) instanceof String value && !value.isBlank()) {
+                target.put(key.toLowerCase(Locale.ROOT), value);
+            }
+        }
+    }
+
     private static void addTranslations(Map<String, Map<String, String>> translations, String locale,
                                         ConfigurationSection messages) {
         translations.forEach((key, variants) -> {
