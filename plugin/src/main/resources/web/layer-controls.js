@@ -13,8 +13,6 @@
     let appliedPointLocales = new WeakMap();
     let previousVisibility = loadVisibility();
     let button = null;
-    let searchInput = null;
-    let filterQuery = "";
 
     function loadVisibility() {
         try {
@@ -165,7 +163,6 @@
             updateButton(managed, translated(prefix, locale) || labels.get(prefix + "en"));
         }
         updateGroupHeadings(locale, sets);
-        updateMarkerFilter(locale);
     }
 
     function orderShape(marker, order) {
@@ -259,47 +256,6 @@
             }
             if (item.previousElementSibling !== heading) {
                 item.before(heading);
-            }
-        }
-    }
-
-    function updateMarkerFilter(locale) {
-        const firstMarker = document.querySelector(".side-menu .marker");
-        const firstHeading = document.querySelector(".side-menu .towny-control-map-layer-heading");
-        const anchor = firstMarker || firstHeading;
-        if (!anchor) {
-            if (searchInput) {
-                searchInput.remove();
-            }
-            return;
-        }
-        if (!searchInput) {
-            searchInput = document.createElement("input");
-            searchInput.type = "search";
-            searchInput.className = "towny-control-map-search";
-            searchInput.addEventListener("input", () => {
-                filterQuery = searchInput.value.trim().toLowerCase();
-                applyMarkerFilter();
-            });
-        }
-        const placeholder = locale.startsWith("ru") ? "Поиск маркеров…" : "Filter markers…";
-        if (searchInput.placeholder !== placeholder) {
-            searchInput.placeholder = placeholder;
-            searchInput.setAttribute("aria-label", placeholder);
-        }
-        if (firstMarker && firstMarker.previousElementSibling !== searchInput && !firstMarker.previousElementSibling?.classList?.contains("marker")) {
-            firstMarker.before(searchInput);
-        } else if (!firstMarker && firstHeading && firstHeading.previousElementSibling !== searchInput) {
-            firstHeading.before(searchInput);
-        }
-        applyMarkerFilter();
-    }
-
-    function applyMarkerFilter() {
-        for (const item of document.querySelectorAll(".side-menu .marker")) {
-            const hidden = Boolean(filterQuery) && !item.textContent.toLowerCase().includes(filterQuery);
-            if (item.hidden !== hidden) {
-                item.hidden = hidden;
             }
         }
     }
