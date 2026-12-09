@@ -11,6 +11,7 @@ import org.bukkit.plugin.java.JavaPlugin;
 import org.misqzy.townycontrolmap.PluginScheduler.ScheduledTask;
 import org.misqzy.townycontrolmap.bluemap.BlueMapPublisher;
 import org.misqzy.townycontrolmap.bluemap.BlueMapRenderer;
+import org.misqzy.townycontrolmap.towny.TownyCaptureSession;
 import org.misqzy.townycontrolmap.towny.TownyTerritorySource;
 import org.misqzy.townycontrolmap.towny.TownyChanges;
 
@@ -32,7 +33,7 @@ final class MapRefresh {
     private BlueMapAPI previousMap;
     private long captureNanos;
     private int captureTicks;
-    private TownyTerritorySource.Capture capture;
+    private TownyCaptureSession capture;
     private boolean processing;
     private ScheduledTask pendingTask;
     @Getter
@@ -160,7 +161,7 @@ final class MapRefresh {
         }
     }
 
-    private Metrics process(TownyTerritorySource.Captured captured, long elapsed, int ticks) {
+    private Metrics process(TownyCaptureSession.Captured captured, long elapsed, int ticks) {
         long start = System.nanoTime();
         var prepared = source.prepare(captured);
         long preparedAt = System.nanoTime();
