@@ -109,9 +109,16 @@ public final class TerritoryProjection {
                 previousTown != null && previousTown.cellSize() == cellSize ? previousTown.geometries() : Map.of();
         Map<AreaKey, Set<Cell>> groups = new HashMap<>();
         boolean atWar = town.nation() != null && !town.nation().enemies().isEmpty();
+        boolean neutral = town.neutral() || (town.nation() != null && town.nation().neutral());
         for (Plot plot : town.plots()) {
             for (TerritoryLayer layer : layers) {
                 if (layer.kind() == TerritoryLayer.Kind.AT_WAR && !atWar) {
+                    continue;
+                }
+                if (layer.kind() == TerritoryLayer.Kind.RUINED && !town.ruined()) {
+                    continue;
+                }
+                if (layer.kind() == TerritoryLayer.Kind.NEUTRAL && !neutral) {
                     continue;
                 }
                 Group group = layer.group(plot, plotTypes.getOrDefault(layer, Set.of()));
@@ -125,7 +132,6 @@ public final class TerritoryProjection {
         Map<Set<Cell>, List<Footprint>> geometries = new HashMap<>();
         var spawnsByWorld = town.spawns().stream().collect(Collectors.groupingBy(Spawn::world));
         List<Area> areas = new ArrayList<>();
-        boolean neutral = town.neutral() || (town.nation() != null && town.nation().neutral());
         List<String> enemies = town.nation() == null ? List.of() : town.nation().enemies();
         groups.forEach((key, cells) -> {
             Group group = key.group();

@@ -59,7 +59,7 @@ class BlueMapRendererTest {
         assertEquals(0xA1, marker.getLineColor().getRed());
         assertEquals(0xC3, marker.getFillColor().getBlue());
         assertEquals("A&amp;B", marker.getLabel());
-        assertEquals("<b>A&amp;B</b> 2: &lt;Alex&gt;$1", marker.getDetail());
+        assertEquals("<b>A&amp;B</b> 2: &lt;Alex&gt;$1 (+1)", marker.getDetail());
         assertSame(frame, renderer.render(snapshot));
     }
 
@@ -303,5 +303,23 @@ class BlueMapRendererTest {
         assertEquals("Bank · Capital", marker.getLabel());
         assertTrue(marker.getDetail().contains("<div data-towny-default><b>Bank</b><br>Capital</div>"));
         assertTrue(marker.getDetail().contains("<template data-towny-locale=\"ru\"><b>Банк</b><br>Capital</template>"));
+    }
+
+    @Test
+    void appendsOverflowCountWhenResidentsExceedLimit() {
+        UUID world = UUID.randomUUID();
+        UUID townId = UUID.randomUUID();
+        var style = new LayerStyle("Towns", false, 10, 10, HeightMode.FIXED, 64, 0, false,
+                new LayerColor(0x287EAF, 1), 2, new LayerColor(0x287EAF, 0.2f), "{town}",
+                "{residents}", Map.of(), ColorSource.FIXED);
+        var renderer = new BlueMapRenderer(new MapSettings(100, 1200, 512, 2, 2, Map.of(), Map.of(TerritoryLayer.TOWNS, style),
+                true, Map.of(), new IntegrationSettings(false, false, List.of()), Map.of(), Map.of(), Map.of(), Map.of()));
+        var town = new Town(townId, "Metro", List.of("Alex", "Boris", "Clara", "Daria"),
+                Set.of(new Plot(world, new Cell(0, 0), "default", null)), List.of());
+
+        var markers = renderer.render(new TerritorySnapshot(16, Map.of(townId, town)))
+                .get(world).get(TerritoryLayer.TOWNS).getMarkers();
+        var marker = assertInstanceOf(ShapeMarker.class, markers.get(townId + ".0"));
+        assertEquals("Alex, Boris (+2)", marker.getDetail());
     }
 }

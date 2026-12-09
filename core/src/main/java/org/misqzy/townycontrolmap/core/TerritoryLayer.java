@@ -25,11 +25,11 @@ public record TerritoryLayer(String key, Kind kind) {
             case PLOT_TYPES -> types.contains(plot.type()) ? new Group(plot.type(), "", plot.type()) : null;
             case FOR_SALE -> plot.forSale() && (types.isEmpty() || types.contains(plot.type()))
                     ? new Group(plot.type() + "." + Double.doubleToLongBits(plot.price()), "", plot.type(), plot.price()) : null;
-            case AT_WAR -> new Group("", "", "");
+            case AT_WAR, RUINED, NEUTRAL -> new Group("", "", "");
         };
     }
 
-    public enum Kind { TOWNS, NATIONS, OWNED_PLOTS, PLOT_TYPES, FOR_SALE, AT_WAR }
+    public enum Kind { TOWNS, NATIONS, OWNED_PLOTS, PLOT_TYPES, FOR_SALE, AT_WAR, RUINED, NEUTRAL }
 
     record Group(String id, String owner, String type, double price) {
         Group(String id, String owner, String type) {

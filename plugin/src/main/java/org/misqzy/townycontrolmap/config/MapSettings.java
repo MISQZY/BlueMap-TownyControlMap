@@ -88,7 +88,10 @@ public record MapSettings(int refreshTicks, int fullRescanTicks, int snapshotEnt
                     case "owned-plots" -> TerritoryLayer.Kind.OWNED_PLOTS;
                     case "for-sale" -> TerritoryLayer.Kind.FOR_SALE;
                     case "at-war" -> TerritoryLayer.Kind.AT_WAR;
-                    default -> throw invalid(path + ".source", "plot-types, owned-plots, for-sale or at-war");
+                    case "ruined" -> TerritoryLayer.Kind.RUINED;
+                    case "neutral" -> TerritoryLayer.Kind.NEUTRAL;
+                    default -> throw invalid(path + ".source",
+                            "plot-types, owned-plots, for-sale, at-war, ruined or neutral");
                 };
                 var layer = new TerritoryLayer(id, kind);
                 var preset = config.getDefaults().getConfigurationSection("custom." + presetKey(layer));
@@ -177,7 +180,7 @@ public record MapSettings(int refreshTicks, int fullRescanTicks, int snapshotEnt
         return switch (layer.kind()) {
             case TOWNS, NATIONS -> layer.key();
             case OWNED_PLOTS -> TerritoryLayer.RESIDENTS.key();
-            case PLOT_TYPES, FOR_SALE, AT_WAR -> TerritoryLayer.TARGET_PLOTS.key();
+            case PLOT_TYPES, FOR_SALE, AT_WAR, RUINED, NEUTRAL -> TerritoryLayer.TARGET_PLOTS.key();
         };
     }
 

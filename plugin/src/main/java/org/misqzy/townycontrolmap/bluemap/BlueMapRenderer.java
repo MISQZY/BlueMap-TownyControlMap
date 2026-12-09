@@ -134,6 +134,10 @@ public final class BlueMapRenderer {
     private void addMarkers(Map<String, Marker> markers, LayerStyle style, Area area) {
         List<String> residents = area.residents();
         int visible = Math.min(residents.size(), settings.residentListLimit());
+        String residentList = String.join(", ", residents.subList(0, visible));
+        if (visible > 0 && residents.size() > visible) {
+            residentList += " (+" + (residents.size() - visible) + ")";
+        }
         String rawType = area.type();
         String displayType = rawType.isEmpty() ? "" : settings.plotTypeLabels().getOrDefault(rawType, rawType);
         Map<String, String> values = Map.ofEntries(
@@ -150,7 +154,7 @@ public final class BlueMapRenderer {
                 Map.entry("ruined", Boolean.toString(area.ruined())),
                 Map.entry("plot-count", Integer.toString(area.plotCount())),
                 Map.entry("resident-count", Integer.toString(residents.size())),
-                Map.entry("residents", String.join(", ", residents.subList(0, visible)))
+                Map.entry("residents", residentList)
         );
         String label = expand(style.label(), values, false);
         String detail = detail(style.popup(), style.popupTranslations(), values, rawType);

@@ -257,13 +257,24 @@ class MapSettingsTest {
                     source: at-war
                     description:
                       name: At War
+                  ruins:
+                    source: ruined
+                    description:
+                      name: Ruins
+                  peaceful:
+                    source: neutral
+                    description:
+                      name: Neutral
                 """);
 
         var settings = MapSettings.load(directory);
         var production = new TerritoryLayer("production", TerritoryLayer.Kind.PLOT_TYPES);
         var market = new TerritoryLayer("market", TerritoryLayer.Kind.FOR_SALE);
         var war = new TerritoryLayer("war", TerritoryLayer.Kind.AT_WAR);
-        assertEquals(Set.of(TerritoryLayer.TOWNS, TerritoryLayer.NATIONS, production, market, war), settings.layers().keySet());
+        var ruins = new TerritoryLayer("ruins", TerritoryLayer.Kind.RUINED);
+        var peaceful = new TerritoryLayer("peaceful", TerritoryLayer.Kind.NEUTRAL);
+        assertEquals(Set.of(TerritoryLayer.TOWNS, TerritoryLayer.NATIONS, production, market, war, ruins, peaceful),
+                settings.layers().keySet());
         var towns = settings.layers().get(TerritoryLayer.TOWNS);
         assertEquals(MapSettings.ColorSource.TOWN, towns.colorSource());
         assertEquals(10, towns.renderOrder());
