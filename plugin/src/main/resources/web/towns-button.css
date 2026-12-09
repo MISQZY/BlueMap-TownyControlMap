@@ -75,6 +75,11 @@
     color: var(--theme-fg-light);
 }
 
-.towny-control-map-group-toggle:hover {
+.towny-control-map-group-toggle:hover:not(:disabled) {
     background: var(--theme-bg-hover);
+}
+
+.towny-control-map-group-toggle:disabled {
+    opacity: 0.45;
+    cursor: default;
 }

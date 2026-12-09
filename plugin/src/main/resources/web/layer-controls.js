@@ -233,6 +233,9 @@
     }
 
     function toggleGroup(group) {
+        if (previousVisibility) {
+            return;
+        }
         const sets = markerSets();
         const groupSets = managedSets(sets).filter(([id]) => labels.get("group-of." + id) === group);
         if (!groupSets.length) {
@@ -292,6 +295,7 @@
                 toggle.setAttribute("aria-pressed", pressed);
                 toggle.textContent = anyVisible ? "●" : "○";
             }
+            toggle.disabled = previousVisibility !== null;
             if (item.previousElementSibling !== heading) {
                 item.before(heading);
             }
