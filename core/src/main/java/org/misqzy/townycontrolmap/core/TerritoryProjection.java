@@ -10,6 +10,7 @@ import java.util.UUID;
 import java.util.stream.Collectors;
 
 import lombok.Builder;
+import org.jspecify.annotations.Nullable;
 import org.misqzy.townycontrolmap.core.TerritoryLayer.Group;
 import org.misqzy.townycontrolmap.core.TerritorySnapshot.Cell;
 import org.misqzy.townycontrolmap.core.TerritorySnapshot.Plot;
@@ -130,40 +131,22 @@ public final class TerritoryProjection {
     }
 
     @Builder(toBuilder = true)
-    public record Area(UUID world, TerritoryLayer layer, String id, String town, String nation, String mayor,
-                       String king, int plotCount, int residentCount, List<String> residents, String owner, String type,
-                       double price, boolean neutral, boolean ruined, String warStatus, List<String> enemies,
-                       List<Footprint> footprints, List<Spawn> spawns, Integer townColor, Integer nationColor,
-                       Spawn nationSpawn, TownDetails details) {
+    public record Area(UUID world, TerritoryLayer layer, String id, String town, String nation, @Nullable String mayor,
+                       @Nullable String king, int plotCount, int residentCount, List<String> residents,
+                       @Nullable String owner, String type, double price, boolean neutral, boolean ruined,
+                       @Nullable String warStatus, List<String> enemies, List<Footprint> footprints,
+                       List<Spawn> spawns, @Nullable Integer townColor, @Nullable Integer nationColor,
+                       @Nullable Spawn nationSpawn, @Nullable TownDetails details) {
         public Area {
             mayor = mayor == null ? "" : mayor;
             king = king == null ? "" : king;
             warStatus = warStatus == null ? "" : warStatus;
-            residents = List.copyOf(residents);
+            residents = residents == null ? List.of() : List.copyOf(residents);
             residentCount = Math.max(residentCount, residents.size());
-            enemies = List.copyOf(enemies);
-            spawns = List.copyOf(spawns);
+            enemies = enemies == null ? List.of() : List.copyOf(enemies);
+            footprints = footprints == null ? List.of() : List.copyOf(footprints);
+            spawns = spawns == null ? List.of() : List.copyOf(spawns);
             details = details == null ? TownDetails.EMPTY : details;
-        }
-
-        public Area(UUID world, TerritoryLayer layer, String id, String town, String nation, String mayor,
-                    String king, int plotCount, int residentCount, List<String> residents, String owner, String type,
-                    double price, boolean neutral, boolean ruined, String warStatus, List<String> enemies,
-                    List<Footprint> footprints, List<Spawn> spawns, Integer townColor, Integer nationColor,
-                    Spawn nationSpawn) {
-            this(world, layer, id, town, nation, mayor, king, plotCount, residentCount, residents, owner, type,
-                    price, neutral, ruined, warStatus, enemies, footprints, spawns, townColor, nationColor,
-                    nationSpawn, TownDetails.EMPTY);
-        }
-
-        public Area(UUID world, TerritoryLayer layer, String id, String town, String nation, String mayor,
-                    String king, int plotCount, List<String> residents, String owner, String type, double price,
-                    boolean neutral, boolean ruined, String warStatus, List<String> enemies,
-                    List<Footprint> footprints, List<Spawn> spawns, Integer townColor, Integer nationColor,
-                    Spawn nationSpawn) {
-            this(world, layer, id, town, nation, mayor, king, plotCount, residents.size(), residents, owner, type,
-                    price, neutral, ruined, warStatus, enemies, footprints, spawns, townColor, nationColor,
-                    nationSpawn);
         }
     }
 

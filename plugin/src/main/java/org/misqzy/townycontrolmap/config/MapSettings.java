@@ -4,12 +4,14 @@ import java.io.IOException;
 import java.nio.file.Path;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.OptionalDouble;
 import java.util.Set;
 
 import lombok.Builder;
 import org.bukkit.configuration.InvalidConfigurationException;
+import org.jspecify.annotations.Nullable;
 import org.misqzy.townycontrolmap.core.TerritoryLayer;
 import org.misqzy.townycontrolmap.core.TerritorySnapshot.SpawnType;
 
@@ -19,51 +21,25 @@ public record MapSettings(int refreshTicks, int fullRescanTicks, int snapshotEnt
                           Set<String> ignoredWorlds, Set<String> ignoredTowns,
                           Map<TerritoryLayer, Set<String>> plotTypes,
                           Map<TerritoryLayer, LayerStyle> layers, boolean townsToolbarButton,
-                          Map<TerritoryLayer, Map<String, String>> layerTranslations, IntegrationSettings integrations,
+                          Map<TerritoryLayer, Map<String, String>> layerTranslations, @Nullable IntegrationSettings integrations,
                           Map<String, Map<String, String>> groupTranslations,
                           Map<String, Map<String, String>> toolbarTranslations, Map<SpawnType, PointStyle> spawnPoints,
                           Map<CommandMessage, String> commandMessages,
                           Map<String, String> plotTypeLabels,
                           Map<String, Map<String, String>> plotTypeTranslations) {
-    public MapSettings(int refreshTicks, int fullRescanTicks, int snapshotEntriesPerTick, int snapshotBudgetMillis, int residentListLimit,
-                       Set<String> ignoredWorlds, Set<String> ignoredTowns,
-                       Map<TerritoryLayer, Set<String>> plotTypes,
-                       Map<TerritoryLayer, LayerStyle> layers, boolean townsToolbarButton,
-                       Map<TerritoryLayer, Map<String, String>> layerTranslations, IntegrationSettings integrations,
-                       Map<String, Map<String, String>> groupTranslations,
-                       Map<String, Map<String, String>> toolbarTranslations, Map<SpawnType, PointStyle> spawnPoints,
-                       Map<CommandMessage, String> commandMessages,
-                       Map<String, String> plotTypeLabels,
-                       Map<String, Map<String, String>> plotTypeTranslations) {
-        this(refreshTicks, fullRescanTicks, snapshotEntriesPerTick, snapshotBudgetMillis, residentListLimit,
-                0, 0, ignoredWorlds, ignoredTowns, plotTypes, layers, townsToolbarButton, layerTranslations,
-                integrations, groupTranslations, toolbarTranslations, spawnPoints, commandMessages,
-                plotTypeLabels, plotTypeTranslations);
-    }
-
-    public MapSettings(int refreshTicks, int fullRescanTicks, int snapshotEntriesPerTick, int snapshotBudgetMillis, int residentListLimit,
-                       Set<String> ignoredWorlds, Set<String> ignoredTowns,
-                       Map<TerritoryLayer, Set<String>> plotTypes,
-                       Map<TerritoryLayer, LayerStyle> layers, boolean townsToolbarButton,
-                       Map<TerritoryLayer, Map<String, String>> layerTranslations, IntegrationSettings integrations,
-                       Map<String, Map<String, String>> groupTranslations,
-                       Map<String, Map<String, String>> toolbarTranslations, Map<SpawnType, PointStyle> spawnPoints,
-                       Map<CommandMessage, String> commandMessages) {
-        this(refreshTicks, fullRescanTicks, snapshotEntriesPerTick, snapshotBudgetMillis, residentListLimit,
-                ignoredWorlds, ignoredTowns, plotTypes, layers, townsToolbarButton, layerTranslations, integrations,
-                groupTranslations, toolbarTranslations, spawnPoints, commandMessages, Map.of(), Map.of());
-    }
-
-    public MapSettings(int refreshTicks, int fullRescanTicks, int snapshotEntriesPerTick, int snapshotBudgetMillis, int residentListLimit,
-                       Map<TerritoryLayer, Set<String>> plotTypes,
-                       Map<TerritoryLayer, LayerStyle> layers, boolean townsToolbarButton,
-                       Map<TerritoryLayer, Map<String, String>> layerTranslations, IntegrationSettings integrations,
-                       Map<String, Map<String, String>> groupTranslations,
-                       Map<String, Map<String, String>> toolbarTranslations, Map<SpawnType, PointStyle> spawnPoints,
-                       Map<CommandMessage, String> commandMessages) {
-        this(refreshTicks, fullRescanTicks, snapshotEntriesPerTick, snapshotBudgetMillis, residentListLimit,
-                Set.of(), Set.of(), plotTypes, layers, townsToolbarButton, layerTranslations, integrations,
-                groupTranslations, toolbarTranslations, spawnPoints, commandMessages);
+    public MapSettings {
+        ignoredWorlds = ignoredWorlds == null ? Set.of() : Set.copyOf(ignoredWorlds);
+        ignoredTowns = ignoredTowns == null ? Set.of() : Set.copyOf(ignoredTowns);
+        plotTypes = plotTypes == null ? Map.of() : Map.copyOf(plotTypes);
+        layers = layers == null ? Map.of() : Map.copyOf(layers);
+        layerTranslations = layerTranslations == null ? Map.of() : Map.copyOf(layerTranslations);
+        integrations = integrations == null ? new IntegrationSettings(false, false, List.of()) : integrations;
+        groupTranslations = groupTranslations == null ? Map.of() : Map.copyOf(groupTranslations);
+        toolbarTranslations = toolbarTranslations == null ? Map.of() : Map.copyOf(toolbarTranslations);
+        spawnPoints = spawnPoints == null ? Map.of() : Map.copyOf(spawnPoints);
+        commandMessages = commandMessages == null ? Map.of() : Map.copyOf(commandMessages);
+        plotTypeLabels = plotTypeLabels == null ? Map.of() : Map.copyOf(plotTypeLabels);
+        plotTypeTranslations = plotTypeTranslations == null ? Map.of() : Map.copyOf(plotTypeTranslations);
     }
 
     public static MapSettings load(Path directory) throws IOException, InvalidConfigurationException {

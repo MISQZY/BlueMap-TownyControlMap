@@ -15,7 +15,6 @@ import de.bluecolored.bluemap.api.markers.ExtrudeMarker;
 import de.bluecolored.bluemap.api.markers.ShapeMarker;
 import de.bluecolored.bluemap.api.markers.POIMarker;
 import org.junit.jupiter.api.Test;
-import org.misqzy.townycontrolmap.config.IntegrationSettings;
 import org.misqzy.townycontrolmap.config.MapSettings;
 import org.misqzy.townycontrolmap.config.MapSettings.ColorSource;
 import org.misqzy.townycontrolmap.config.MapSettings.HeightMode;
@@ -39,10 +38,14 @@ class BlueMapRendererTest {
         var style = new LayerStyle("Towns", true, 10, 10, HeightMode.SPAWN, 64, 0.1f, false,
                 new LayerColor(0x287EAF, 0.75f), 4, new LayerColor(0x287EAF, 0.25f), "{town}",
                 "<b>{town}</b> {resident-count}: {residents}", Map.of(), ColorSource.TOWN);
-        var renderer = new BlueMapRenderer(new MapSettings(100, 1200, 512, 2, 1, Map.of(), Map.of(TerritoryLayer.TOWNS, style),
-                true, Map.of(), new IntegrationSettings(false, false, List.of()), Map.of(), Map.of(), Map.of(), Map.of()));
-        var town = new Town(townId, "A&B", List.of("<Alex>$1", "Sam"),
-                Set.of(new Plot(world, new Cell(0, 0), "default", null)), List.of(), 0xA1B2C3, null, null);
+        var renderer = new BlueMapRenderer(MapSettings.builder()
+                .residentListLimit(1)
+                .layers(Map.of(TerritoryLayer.TOWNS, style))
+                .build());
+        var town = Town.builder()
+                .id(townId).name("A&B").residents(List.of("<Alex>$1", "Sam")).mapColor(0xA1B2C3)
+                .plots(Set.of(new Plot(world, new Cell(0, 0), "default", null)))
+                .build();
         var snapshot = new TerritorySnapshot(16, Map.of(townId, town));
 
         var frame = renderer.render(snapshot);
@@ -72,18 +75,22 @@ class BlueMapRendererTest {
         UUID townId = UUID.randomUUID();
         var style = new LayerStyle("Towns", false, 10, 10, HeightMode.SPAWN, 64, 0.1f, false,
                 new LayerColor(0x287EAF, 1), 2, new LayerColor(0x287EAF, 0.2f), "{town}", "", Map.of(), ColorSource.FIXED);
-        var renderer = new BlueMapRenderer(new MapSettings(100, 1200, 512, 2, 1, Map.of(), Map.of(TerritoryLayer.TOWNS, style),
-                true, Map.of(), new IntegrationSettings(false, false, List.of()), Map.of(), Map.of(),
-                Map.of(SpawnType.TOWN, new PointStyle("assets/icons/town.png", 13, 23, "{town}", Map.of()),
-                        SpawnType.OUTPOST, new PointStyle("assets/icons/outpost.png", 8, 12, "{town}", Map.of())), Map.of()));
-        var town = new Town(townId, "Town", List.of(), Set.of(
-                new Plot(world, new Cell(0, 0), "default", null),
-                new Plot(world, new Cell(10, 0), "default", null)
-        ), List.of(
-                new Spawn(world, 2, -60, 2),
-                new Spawn(world, 161, 90, 2, SpawnType.OUTPOST),
-                new Spawn(UUID.randomUUID(), 8, 120, 8)
-        ));
+        var renderer = new BlueMapRenderer(MapSettings.builder()
+                .layers(Map.of(TerritoryLayer.TOWNS, style))
+                .spawnPoints(Map.of(
+                        SpawnType.TOWN, new PointStyle("assets/icons/town.png", 13, 23, "{town}", Map.of()),
+                        SpawnType.OUTPOST, new PointStyle("assets/icons/outpost.png", 8, 12, "{town}", Map.of())))
+                .build());
+        var town = Town.builder()
+                .id(townId).name("Town")
+                .plots(Set.of(
+                        new Plot(world, new Cell(0, 0), "default", null),
+                        new Plot(world, new Cell(10, 0), "default", null)))
+                .spawns(List.of(
+                        new Spawn(world, 2, -60, 2),
+                        new Spawn(world, 161, 90, 2, SpawnType.OUTPOST),
+                        new Spawn(UUID.randomUUID(), 8, 120, 8)))
+                .build();
 
         var markers = renderer.render(new TerritorySnapshot(16, Map.of(townId, town)))
                 .get(world).get(TerritoryLayer.TOWNS).getMarkers();
@@ -108,15 +115,19 @@ class BlueMapRendererTest {
         UUID townId = UUID.randomUUID();
         var style = new LayerStyle("Nations", true, 20, 20, HeightMode.SPAWN, 64, 0, false,
                 new LayerColor(0x0000FF, 1), 2, new LayerColor(0x0000FF, 0.25f), "{nation}", "", Map.of(), ColorSource.NATION);
-        var renderer = new BlueMapRenderer(new MapSettings(100, 1200, 512, 2, 1, Map.of(), Map.of(TerritoryLayer.NATIONS, style),
-                true, Map.of(), new IntegrationSettings(false, false, List.of()), Map.of(), Map.of(),
-                Map.of(SpawnType.NATION, new PointStyle("assets/icons/nation.png", 9, 28, "{nation}", Map.of())), Map.of()));
+        var renderer = new BlueMapRenderer(MapSettings.builder()
+                .layers(Map.of(TerritoryLayer.NATIONS, style))
+                .spawnPoints(Map.of(SpawnType.NATION, new PointStyle("assets/icons/nation.png", 9, 28, "{nation}", Map.of())))
+                .build());
         var nation = new Nation(UUID.randomUUID(), "Nation", null, new Spawn(world, 7, 86, 11, SpawnType.NATION));
-        var town = new Town(townId, "Town", List.of(), Set.of(
-                new Plot(world, new Cell(0, 0), "default", null),
-                new Plot(world, new Cell(10, 0), "default", null),
-                new Plot(otherWorld, new Cell(0, 0), "default", null)
-        ), List.of(new Spawn(world, 2, 70, 2)), null, nation, null);
+        var town = Town.builder()
+                .id(townId).name("Town").nation(nation)
+                .plots(Set.of(
+                        new Plot(world, new Cell(0, 0), "default", null),
+                        new Plot(world, new Cell(10, 0), "default", null),
+                        new Plot(otherWorld, new Cell(0, 0), "default", null)))
+                .spawns(List.of(new Spawn(world, 2, 70, 2)))
+                .build();
 
         var frame = renderer.render(new TerritorySnapshot(16, Map.of(townId, town)));
         var markers = frame.get(world).get(TerritoryLayer.NATIONS).getMarkers();
@@ -140,14 +151,17 @@ class BlueMapRendererTest {
         UUID secondId = UUID.randomUUID();
         var style = new LayerStyle("Towns", false, 10, 10, HeightMode.FIXED, 64, 0, false,
                 new LayerColor(0xFFFFFF, 1), 2, new LayerColor(0xFFFFFF, 0.21f), "{town}", "{town}", Map.of(), ColorSource.FIXED);
-        var renderer = new BlueMapRenderer(new MapSettings(100, 1200, 512, 2, 1, Map.of(), Map.of(TerritoryLayer.TOWNS, style),
-                true, Map.of(), new IntegrationSettings(false, false, List.of()), Map.of(), Map.of(), Map.of(), Map.of()));
-        var first = new Town(firstId, "First", List.of(), Set.of(new Plot(world, new Cell(0, 0), "default", null)), List.of());
-        var second = new Town(secondId, "Second", List.of(), Set.of(new Plot(world, new Cell(2, 0), "default", null)), List.of());
+        var renderer = new BlueMapRenderer(MapSettings.builder()
+                .layers(Map.of(TerritoryLayer.TOWNS, style))
+                .build());
+        var first = Town.builder().id(firstId).name("First")
+                .plots(Set.of(new Plot(world, new Cell(0, 0), "default", null))).build();
+        var second = Town.builder().id(secondId).name("Second")
+                .plots(Set.of(new Plot(world, new Cell(2, 0), "default", null))).build();
         var initial = renderer.render(new TerritorySnapshot(16, Map.of(firstId, first, secondId, second)))
                 .get(world).get(TerritoryLayer.TOWNS).getMarkers();
 
-        var renamed = new Town(secondId, "Renamed", List.of(), second.plots(), List.of());
+        var renamed = second.toBuilder().name("Renamed").build();
         var changed = renderer.render(new TerritorySnapshot(16, Map.of(firstId, first, secondId, renamed)))
                 .get(world).get(TerritoryLayer.TOWNS).getMarkers();
         assertSame(initial.get(firstId + ".0"), changed.get(firstId + ".0"));
@@ -161,12 +175,14 @@ class BlueMapRendererTest {
         var style = new LayerStyle("Towns", false, 10, 10, HeightMode.FIXED, 64, 0, false,
                 new LayerColor(0xFFFFFF, 1), 2, new LayerColor(0xFFFFFF, 0.2f), "{town}",
                 "{enemies} ({enemy-count}) neutral={neutral} ruined={ruined}", Map.of(), ColorSource.FIXED);
-        var renderer = new BlueMapRenderer(new MapSettings(100, 1200, 512, 2, 1, Map.of(), Map.of(TerritoryLayer.TOWNS, style),
-                true, Map.of(), new IntegrationSettings(false, false, List.of()), Map.of(), Map.of(), Map.of(), Map.of()));
+        var renderer = new BlueMapRenderer(MapSettings.builder()
+                .layers(Map.of(TerritoryLayer.TOWNS, style))
+                .build());
         var nation = new Nation(UUID.randomUUID(), "Empire", "Rex", null, null, false, List.of("<Rivals>", "North"));
-        var town = new Town(townId, "Town", "Alex", List.of(), Set.of(
-                new Plot(world, new Cell(0, 0), "default", null)
-        ), List.of(), null, nation, null, false, true);
+        var town = Town.builder()
+                .id(townId).name("Town").mayor("Alex").nation(nation).ruined(true)
+                .plots(Set.of(new Plot(world, new Cell(0, 0), "default", null)))
+                .build();
 
         var markers = renderer.render(new TerritorySnapshot(16, Map.of(townId, town)))
                 .get(world).get(TerritoryLayer.TOWNS).getMarkers();
@@ -181,11 +197,11 @@ class BlueMapRendererTest {
         var style = new LayerStyle("Towns", false, 10, 10, HeightMode.EXTRUDE, 60, 12, true,
                 new LayerColor(0xFFFFFF, 1), 2, new LayerColor(0xFFFFFF, 0.25f), "{town}", "{town}",
                 Map.of(), ColorSource.FIXED);
-        var renderer = new BlueMapRenderer(new MapSettings(100, 1200, 512, 2, 1, Map.of(), Map.of(TerritoryLayer.TOWNS, style),
-                true, Map.of(), new IntegrationSettings(false, false, List.of()), Map.of(), Map.of(), Map.of(), Map.of()));
-        var town = new Town(townId, "Town", List.of(), Set.of(
-                new Plot(world, new Cell(0, 0), "default", null)
-        ), List.of());
+        var renderer = new BlueMapRenderer(MapSettings.builder()
+                .layers(Map.of(TerritoryLayer.TOWNS, style))
+                .build());
+        var town = Town.builder().id(townId).name("Town")
+                .plots(Set.of(new Plot(world, new Cell(0, 0), "default", null))).build();
 
         var markers = renderer.render(new TerritorySnapshot(16, Map.of(townId, town)))
                 .get(world).get(TerritoryLayer.TOWNS).getMarkers();
@@ -203,12 +219,12 @@ class BlueMapRendererTest {
         var style = new LayerStyle("For sale", false, 30, 30, HeightMode.FIXED, 64, 0, false,
                 new LayerColor(0xFFFFFF, 1), 2, new LayerColor(0xFFFFFF, 0.3f), "{town}",
                 "{town}: {price}", Map.of(), ColorSource.FIXED);
-        var renderer = new BlueMapRenderer(new MapSettings(100, 1200, 512, 2, 1, Map.of(forSale, Set.of()),
-                Map.of(forSale, style), true, Map.of(), new IntegrationSettings(false, false, List.of()),
-                Map.of(), Map.of(), Map.of(), Map.of()));
-        var town = new Town(townId, "Town", List.of(), Set.of(
-                new Plot(world, new Cell(0, 0), "default", null, 250.0)
-        ), List.of());
+        var renderer = new BlueMapRenderer(MapSettings.builder()
+                .plotTypes(Map.of(forSale, Set.of()))
+                .layers(Map.of(forSale, style))
+                .build());
+        var town = Town.builder().id(townId).name("Town")
+                .plots(Set.of(new Plot(world, new Cell(0, 0), "default", null, 250.0))).build();
 
         var markers = renderer.render(new TerritorySnapshot(16, Map.of(townId, town)))
                 .get(world).get(forSale).getMarkers();
@@ -223,13 +239,16 @@ class BlueMapRendererTest {
         var style = new LayerStyle("Towns", false, 10, 10, HeightMode.FIXED, 64, 0, false,
                 new LayerColor(0xFFFFFF, 1), 2, new LayerColor(0xFFFFFF, 0.2f), "{town}",
                 "{mayor} / {king} / {plot-count}", Map.of(), ColorSource.FIXED);
-        var renderer = new BlueMapRenderer(new MapSettings(100, 1200, 512, 2, 1, Map.of(), Map.of(TerritoryLayer.TOWNS, style),
-                true, Map.of(), new IntegrationSettings(false, false, List.of()), Map.of(), Map.of(), Map.of(), Map.of()));
+        var renderer = new BlueMapRenderer(MapSettings.builder()
+                .layers(Map.of(TerritoryLayer.TOWNS, style))
+                .build());
         var nation = new Nation(UUID.randomUUID(), "Empire", "<King>", null, null);
-        var town = new Town(townId, "Town", "<Mayor>", List.of(), Set.of(
-                new Plot(world, new Cell(0, 0), "default", null),
-                new Plot(world, new Cell(1, 0), "default", null)
-        ), List.of(), null, nation, null);
+        var town = Town.builder()
+                .id(townId).name("Town").mayor("<Mayor>").nation(nation)
+                .plots(Set.of(
+                        new Plot(world, new Cell(0, 0), "default", null),
+                        new Plot(world, new Cell(1, 0), "default", null)))
+                .build();
 
         var markers = renderer.render(new TerritorySnapshot(16, Map.of(townId, town)))
                 .get(world).get(TerritoryLayer.TOWNS).getMarkers();
@@ -244,14 +263,17 @@ class BlueMapRendererTest {
         var style = new LayerStyle("Residents", false, 20, 30, HeightMode.FIXED, 65, 0, false,
                 new LayerColor(0x4C9A67, 1), 2, new LayerColor(0x4C9A67, 0.38f), "{owner}", "{owner}",
                 Map.of(), ColorSource.OWNER);
-        var renderer = new BlueMapRenderer(new MapSettings(100, 1200, 512, 2, 1, Map.of(), Map.of(TerritoryLayer.RESIDENTS, style),
-                true, Map.of(), new IntegrationSettings(false, false, List.of()), Map.of(), Map.of(), Map.of(), Map.of()));
+        var renderer = new BlueMapRenderer(MapSettings.builder()
+                .layers(Map.of(TerritoryLayer.RESIDENTS, style))
+                .build());
         var alex = new TerritorySnapshot.Owner(UUID.randomUUID(), "Alex");
         var sam = new TerritorySnapshot.Owner(UUID.randomUUID(), "Sam");
-        var town = new Town(townId, "Town", List.of("Alex", "Sam"), Set.of(
-                new Plot(world, new Cell(0, 0), "default", alex),
-                new Plot(world, new Cell(2, 0), "default", sam)
-        ), List.of());
+        var town = Town.builder()
+                .id(townId).name("Town").residents(List.of("Alex", "Sam"))
+                .plots(Set.of(
+                        new Plot(world, new Cell(0, 0), "default", alex),
+                        new Plot(world, new Cell(2, 0), "default", sam)))
+                .build();
 
         var markers = renderer.render(new TerritorySnapshot(16, Map.of(townId, town)))
                 .get(world).get(TerritoryLayer.RESIDENTS).getMarkers();
@@ -269,10 +291,12 @@ class BlueMapRendererTest {
         var style = new LayerStyle("Towns", false, 10, 10, HeightMode.FIXED, 64, 0, false,
                 new LayerColor(0x287EAF, 1), 2, new LayerColor(0x287EAF, 0.2f), "{town}",
                 english, Map.of("en", english, "ru", russian), ColorSource.NATION);
-        var renderer = new BlueMapRenderer(new MapSettings(100, 1200, 512, 2, 1, Map.of(), Map.of(TerritoryLayer.TOWNS, style),
-                true, Map.of(), new IntegrationSettings(false, false, List.of()), Map.of(), Map.of(), Map.of(), Map.of()));
-        var town = new Town(townId, "A&B", List.of("<Alex>"),
-                Set.of(new Plot(world, new Cell(0, 0), "default", null)), List.of());
+        var renderer = new BlueMapRenderer(MapSettings.builder()
+                .residentListLimit(1)
+                .layers(Map.of(TerritoryLayer.TOWNS, style))
+                .build());
+        var town = Town.builder().id(townId).name("A&B").residents(List.of("<Alex>"))
+                .plots(Set.of(new Plot(world, new Cell(0, 0), "default", null))).build();
 
         var markers = renderer.render(new TerritorySnapshot(16, Map.of(townId, town)))
                 .get(world).get(TerritoryLayer.TOWNS).getMarkers();
@@ -293,12 +317,15 @@ class BlueMapRendererTest {
         var style = new LayerStyle("Target plots", true, 30, 30, HeightMode.FIXED, 64, 0, false,
                 new LayerColor(0xCF8D32, 1), 2, new LayerColor(0xCF8D32, 0.44f), "{type} · {town}",
                 template, Map.of("en", template, "ru", template), ColorSource.FIXED);
-        var renderer = new BlueMapRenderer(new MapSettings(100, 1200, 512, 2, 10, Set.of(), Set.of(),
-                Map.of(TerritoryLayer.TARGET_PLOTS, Set.of("bank")), Map.of(TerritoryLayer.TARGET_PLOTS, style),
-                true, Map.of(), new IntegrationSettings(false, false, List.of()), Map.of(), Map.of(), Map.of(), Map.of(),
-                Map.of("bank", "Bank"), Map.of("en", Map.of("bank", "Bank"), "ru", Map.of("bank", "Банк"))));
-        var town = new Town(townId, "Capital", List.of(),
-                Set.of(new Plot(world, new Cell(0, 0), "bank", null)), List.of());
+        var renderer = new BlueMapRenderer(MapSettings.builder()
+                .residentListLimit(10)
+                .plotTypes(Map.of(TerritoryLayer.TARGET_PLOTS, Set.of("bank")))
+                .layers(Map.of(TerritoryLayer.TARGET_PLOTS, style))
+                .plotTypeLabels(Map.of("bank", "Bank"))
+                .plotTypeTranslations(Map.of("en", Map.of("bank", "Bank"), "ru", Map.of("bank", "Банк")))
+                .build());
+        var town = Town.builder().id(townId).name("Capital")
+                .plots(Set.of(new Plot(world, new Cell(0, 0), "bank", null))).build();
 
         var markers = renderer.render(new TerritorySnapshot(16, Map.of(townId, town)))
                 .get(world).get(TerritoryLayer.TARGET_PLOTS).getMarkers();
@@ -315,10 +342,12 @@ class BlueMapRendererTest {
         var style = new LayerStyle("Towns", false, 10, 10, HeightMode.FIXED, 64, 0, false,
                 new LayerColor(0x287EAF, 1), 2, new LayerColor(0x287EAF, 0.2f), "{town}",
                 "{residents}", Map.of(), ColorSource.FIXED);
-        var renderer = new BlueMapRenderer(new MapSettings(100, 1200, 512, 2, 2, Map.of(), Map.of(TerritoryLayer.TOWNS, style),
-                true, Map.of(), new IntegrationSettings(false, false, List.of()), Map.of(), Map.of(), Map.of(), Map.of()));
-        var town = new Town(townId, "Metro", List.of("Alex", "Boris", "Clara", "Daria"),
-                Set.of(new Plot(world, new Cell(0, 0), "default", null)), List.of());
+        var renderer = new BlueMapRenderer(MapSettings.builder()
+                .residentListLimit(2)
+                .layers(Map.of(TerritoryLayer.TOWNS, style))
+                .build());
+        var town = Town.builder().id(townId).name("Metro").residents(List.of("Alex", "Boris", "Clara", "Daria"))
+                .plots(Set.of(new Plot(world, new Cell(0, 0), "default", null))).build();
 
         var markers = renderer.render(new TerritorySnapshot(16, Map.of(townId, town)))
                 .get(world).get(TerritoryLayer.TOWNS).getMarkers();
@@ -335,15 +364,16 @@ class BlueMapRendererTest {
                 new LayerColor(0x287EAF, 1), 2, new LayerColor(0x287EAF, 0.2f), "{town}",
                 "<b>{town}</b><br>Nation: {nation}{{#war-status}}<br>War: {war-status}{{/war-status}}<br>Mayor: {mayor}",
                 Map.of(), ColorSource.FIXED);
-        var renderer = new BlueMapRenderer(new MapSettings(100, 1200, 512, 2, 10, Map.of(), Map.of(TerritoryLayer.TOWNS, style),
-                true, Map.of(), new IntegrationSettings(false, false, List.of()), Map.of(), Map.of(), Map.of(), Map.of()));
-        var withoutNation = new Town(withoutNationId, "Solo", "Alex", 0, List.of(),
-                Set.of(new Plot(world, new Cell(0, 0), "default", null)), List.of(), null, null, null,
-                false, false, false, "");
+        var renderer = new BlueMapRenderer(MapSettings.builder()
+                .residentListLimit(10)
+                .layers(Map.of(TerritoryLayer.TOWNS, style))
+                .build());
+        var withoutNation = Town.builder().id(withoutNationId).name("Solo").mayor("Alex")
+                .plots(Set.of(new Plot(world, new Cell(0, 0), "default", null))).build();
         var nation = new Nation(UUID.randomUUID(), "Empire", "King", null, null);
-        var withNation = new Town(withNationId, "Capital", "Bob", 0, List.of(),
-                Set.of(new Plot(world, new Cell(2, 0), "default", null)), List.of(), null, nation, null,
-                false, false, true, "Siege: 10:5");
+        var withNation = Town.builder().id(withNationId).name("Capital").mayor("Bob").nation(nation)
+                .underAttack(true).warStatus("Siege: 10:5")
+                .plots(Set.of(new Plot(world, new Cell(2, 0), "default", null))).build();
 
         var markers = renderer.render(new TerritorySnapshot(16, Map.of(withoutNationId, withoutNation, withNationId, withNation)))
                 .get(world).get(TerritoryLayer.TOWNS).getMarkers();
@@ -362,13 +392,14 @@ class BlueMapRendererTest {
                 "Bank: {bank}<br>Tax: {tax}<br>Founded: {founded}<br>Board: {board}<br>Assistants: {assistants}"
                         + "<br>Trusted: {trusted}{{#capital}}<br>Capital{{/capital}}{{#pvp}}<br>PvP{{/pvp}}",
                 Map.of(), ColorSource.FIXED);
-        var renderer = new BlueMapRenderer(new MapSettings(100, 1200, 512, 2, 10, Map.of(), Map.of(TerritoryLayer.TOWNS, style),
-                true, Map.of(), new IntegrationSettings(false, false, List.of()), Map.of(), Map.of(), Map.of(), Map.of()));
+        var renderer = new BlueMapRenderer(MapSettings.builder()
+                .residentListLimit(10)
+                .layers(Map.of(TerritoryLayer.TOWNS, style))
+                .build());
         var details = new TerritorySnapshot.TownDetails("$100", "5%", "2026-01-01", "Welcome!",
                 List.of("Anna"), List.of("Dan"), true, true, false, false, false, true, true);
-        var town = new Town(townId, "Metro", "Alex", 1, List.of("Alex"),
-                Set.of(new Plot(world, new Cell(0, 0), "default", null)), List.of(), null, null, null,
-                false, false, false, "", details);
+        var town = Town.builder().id(townId).name("Metro").mayor("Alex").residents(List.of("Alex"))
+                .plots(Set.of(new Plot(world, new Cell(0, 0), "default", null))).details(details).build();
 
         var marker = assertInstanceOf(ShapeMarker.class,
                 renderer.render(new TerritorySnapshot(16, Map.of(townId, town)))
@@ -383,15 +414,19 @@ class BlueMapRendererTest {
         UUID townId = UUID.randomUUID();
         var style = new LayerStyle("Towns", false, 10, 10, HeightMode.FIXED, 64, 0, false,
                 new LayerColor(0x287EAF, 1), 2, new LayerColor(0x287EAF, 0.2f), "{town}", "", Map.of(), ColorSource.FIXED);
-        var renderer = new BlueMapRenderer(new MapSettings(100, 1200, 512, 2, 10, Map.of(), Map.of(TerritoryLayer.TOWNS, style),
-                true, Map.of(), new IntegrationSettings(false, false, List.of()), Map.of(), Map.of(),
-                Map.of(SpawnType.OUTPOST, new PointStyle("assets/icons/outpost.png", 8, 12,
-                        "Outpost #{index} · {town}", Map.of())), Map.of()));
-        var town = new Town(townId, "Town", List.of(), Set.of(new Plot(world, new Cell(0, 0), "default", null)), List.of(
-                new Spawn(world, 2, 70, 2, SpawnType.TOWN),
-                new Spawn(world, 20, 70, 20, SpawnType.OUTPOST),
-                new Spawn(world, 40, 70, 40, SpawnType.OUTPOST)
-        ));
+        var renderer = new BlueMapRenderer(MapSettings.builder()
+                .residentListLimit(10)
+                .layers(Map.of(TerritoryLayer.TOWNS, style))
+                .spawnPoints(Map.of(SpawnType.OUTPOST, new PointStyle("assets/icons/outpost.png", 8, 12,
+                        "Outpost #{index} · {town}", Map.of())))
+                .build());
+        var town = Town.builder().id(townId).name("Town")
+                .plots(Set.of(new Plot(world, new Cell(0, 0), "default", null)))
+                .spawns(List.of(
+                        new Spawn(world, 2, 70, 2, SpawnType.TOWN),
+                        new Spawn(world, 20, 70, 20, SpawnType.OUTPOST),
+                        new Spawn(world, 40, 70, 40, SpawnType.OUTPOST)))
+                .build();
 
         var markers = renderer.render(new TerritorySnapshot(16, Map.of(townId, town)))
                 .get(world).get(TerritoryLayer.TOWNS).getMarkers();
@@ -409,30 +444,32 @@ class BlueMapRendererTest {
         UUID ruinedId = UUID.randomUUID();
         var style = new LayerStyle("Towns", false, 10, 10, HeightMode.FIXED, 64, 0, false,
                 new LayerColor(0x287EAF, 1), 2, new LayerColor(0x287EAF, 0.2f), "{town}", "", Map.of(), ColorSource.FIXED);
-        var renderer = new BlueMapRenderer(new MapSettings(100, 1200, 512, 2, 10, Map.of(), Map.of(TerritoryLayer.TOWNS, style),
-                true, Map.of(), new IntegrationSettings(false, false, List.of()), Map.of(), Map.of(),
-                Map.of(
+        var renderer = new BlueMapRenderer(MapSettings.builder()
+                .residentListLimit(10)
+                .layers(Map.of(TerritoryLayer.TOWNS, style))
+                .spawnPoints(Map.of(
                         SpawnType.TOWN, new PointStyle("town.png", 8, 8, "Town · {town}", Map.of()),
                         SpawnType.CAPITAL, new PointStyle("capital.png", 8, 8, "Capital · {town}", Map.of()),
                         SpawnType.WAR, new PointStyle("war.png", 8, 8, "War · {town}", Map.of()),
                         SpawnType.RUINED, new PointStyle("ruined.png", 8, 8, "Ruined · {town}", Map.of()),
-                        SpawnType.SIEGE_FLAG, new PointStyle("flag.png", 8, 8, "Siege · {town}", Map.of())
-                ), Map.of()));
+                        SpawnType.SIEGE_FLAG, new PointStyle("flag.png", 8, 8, "Siege · {town}", Map.of())))
+                .build());
         var capitalDetails = new TerritorySnapshot.TownDetails("", "", "", "", List.of(), List.of(),
                 true, false, false, false, false, false, false);
-        var capital = new Town(capitalId, "Cap", "Mayor", 1, List.of(),
-                Set.of(new Plot(world, new Cell(0, 0), "default", null)),
-                List.of(new Spawn(world, 1, 64, 1, SpawnType.TOWN)), null, null, null,
-                false, false, false, "", capitalDetails);
-        var underSiege = new Town(warId, "Sieged", "Mayor", 1, List.of(),
-                Set.of(new Plot(world, new Cell(2, 0), "default", null)),
-                List.of(new Spawn(world, 33, 64, 1, SpawnType.TOWN),
-                        new Spawn(world, 40, 65, 5, SpawnType.SIEGE_FLAG)),
-                null, null, null, false, false, true, "Siege: A vs B", capitalDetails);
-        var ruined = new Town(ruinedId, "Old", "Mayor", 1, List.of(),
-                Set.of(new Plot(world, new Cell(4, 0), "default", null)),
-                List.of(new Spawn(world, 65, 64, 1, SpawnType.TOWN)),
-                null, null, null, false, true, true, "War", capitalDetails);
+        var capital = Town.builder().id(capitalId).name("Cap").mayor("Mayor").details(capitalDetails)
+                .plots(Set.of(new Plot(world, new Cell(0, 0), "default", null)))
+                .spawns(List.of(new Spawn(world, 1, 64, 1, SpawnType.TOWN))).build();
+        var underSiege = Town.builder().id(warId).name("Sieged").mayor("Mayor").details(capitalDetails)
+                .underAttack(true).warStatus("Siege: A vs B")
+                .plots(Set.of(new Plot(world, new Cell(2, 0), "default", null)))
+                .spawns(List.of(
+                        new Spawn(world, 33, 64, 1, SpawnType.TOWN),
+                        new Spawn(world, 40, 65, 5, SpawnType.SIEGE_FLAG)))
+                .build();
+        var ruined = Town.builder().id(ruinedId).name("Old").mayor("Mayor").details(capitalDetails)
+                .ruined(true).underAttack(true).warStatus("War")
+                .plots(Set.of(new Plot(world, new Cell(4, 0), "default", null)))
+                .spawns(List.of(new Spawn(world, 65, 64, 1, SpawnType.TOWN))).build();
 
         var markers = renderer.render(new TerritorySnapshot(16, Map.of(capitalId, capital, warId, underSiege, ruinedId, ruined)))
                 .get(world).get(TerritoryLayer.TOWNS).getMarkers();

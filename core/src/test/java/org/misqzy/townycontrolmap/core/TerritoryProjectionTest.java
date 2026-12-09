@@ -64,10 +64,14 @@ class TerritoryProjectionTest {
         var atWarLayer = new TerritoryLayer("war", TerritoryLayer.Kind.AT_WAR);
         var warringNation = new Nation(UUID.randomUUID(), "Empire", "Rex", null, null, false, List.of("Rivals"));
         var peacefulNation = new Nation(UUID.randomUUID(), "Republic", "Consul", null, null, true, List.of());
-        var warringTown = new Town(warringId, "Fort", "Alex", List.of(),
-                Set.of(new Plot(world, new Cell(0, 0), "default", null)), List.of(), null, warringNation, null, false, false);
-        var peacefulTown = new Town(peacefulId, "Haven", "Sam", List.of(),
-                Set.of(new Plot(world, new Cell(2, 0), "default", null)), List.of(), null, peacefulNation, null, true, false);
+        var warringTown = Town.builder()
+                .id(warringId).name("Fort").mayor("Alex").nation(warringNation)
+                .plots(Set.of(new Plot(world, new Cell(0, 0), "default", null)))
+                .build();
+        var peacefulTown = Town.builder()
+                .id(peacefulId).name("Haven").mayor("Sam").nation(peacefulNation).neutral(true)
+                .plots(Set.of(new Plot(world, new Cell(2, 0), "default", null)))
+                .build();
         var projection = new TerritoryProjection(Set.of(atWarLayer), Map.of(atWarLayer, Set.of()));
 
         var areas = projection.project(new TerritorySnapshot(16, Map.of(warringId, warringTown, peacefulId, peacefulTown))).get(world);
@@ -81,12 +85,14 @@ class TerritoryProjectionTest {
         UUID world = UUID.randomUUID();
         UUID townId = UUID.randomUUID();
         var forSale = new TerritoryLayer("market", TerritoryLayer.Kind.FOR_SALE);
-        var town = new Town(townId, "Town", List.of(), Set.of(
-                new Plot(world, new Cell(0, 0), "default", null, 150.0),
-                new Plot(world, new Cell(1, 0), "default", null, 150.0),
-                new Plot(world, new Cell(2, 0), "default", null, 300.0),
-                new Plot(world, new Cell(3, 0), "default", null, -1.0)
-        ), List.of());
+        var town = Town.builder()
+                .id(townId).name("Town")
+                .plots(Set.of(
+                        new Plot(world, new Cell(0, 0), "default", null, 150.0),
+                        new Plot(world, new Cell(1, 0), "default", null, 150.0),
+                        new Plot(world, new Cell(2, 0), "default", null, 300.0),
+                        new Plot(world, new Cell(3, 0), "default", null, -1.0)))
+                .build();
         var projection = new TerritoryProjection(Set.of(forSale), Map.of(forSale, Set.of()));
         var areas = projection.project(new TerritorySnapshot(16, Map.of(townId, town))).get(world);
 
@@ -100,11 +106,13 @@ class TerritoryProjectionTest {
         UUID otherWorld = UUID.randomUUID();
         UUID townId = UUID.randomUUID();
         Owner owner = new Owner(UUID.randomUUID(), "Alex");
-        Town town = new Town(townId, "Town", List.of("Alex", "Sam"), Set.of(
-                new Plot(world, new Cell(0, 0), "market", owner),
-                new Plot(world, new Cell(1, 0), "default", owner),
-                new Plot(otherWorld, new Cell(0, 0), "default", null)
-        ), List.of());
+        Town town = Town.builder()
+                .id(townId).name("Town").residents(List.of("Alex", "Sam"))
+                .plots(Set.of(
+                        new Plot(world, new Cell(0, 0), "market", owner),
+                        new Plot(world, new Cell(1, 0), "default", owner),
+                        new Plot(otherWorld, new Cell(0, 0), "default", null)))
+                .build();
         var projection = new TerritoryProjection(Set.of(TerritoryLayer.TOWNS, TerritoryLayer.NATIONS,
                 TerritoryLayer.RESIDENTS, TerritoryLayer.TARGET_PLOTS), Map.of(TerritoryLayer.TARGET_PLOTS, Set.of("market")));
         var snapshot = new TerritorySnapshot(16, Map.of(townId, town));
@@ -134,10 +142,14 @@ class TerritoryProjectionTest {
         UUID spawnWorld = UUID.randomUUID();
         var nationSpawn = new TerritorySnapshot.Spawn(spawnWorld, 8, 64, 8, TerritorySnapshot.SpawnType.NATION);
         var nation = new Nation(UUID.randomUUID(), "Nation", 0x112233, nationSpawn);
-        var townA = new Town(a, "A", List.of(), Set.of(new Plot(world, new Cell(0, 0), "bank", null)),
-                List.of(), 0x445566, nation, nation.mapColor());
-        var townB = new Town(b, "B", List.of(), Set.of(new Plot(world, new Cell(1, 0), "farm", null)),
-                List.of(), null, nation, nation.mapColor());
+        var townA = Town.builder()
+                .id(a).name("A").mapColor(0x445566).nation(nation).nationMapColor(nation.mapColor())
+                .plots(Set.of(new Plot(world, new Cell(0, 0), "bank", null)))
+                .build();
+        var townB = Town.builder()
+                .id(b).name("B").nation(nation).nationMapColor(nation.mapColor())
+                .plots(Set.of(new Plot(world, new Cell(1, 0), "farm", null)))
+                .build();
         var production = new TerritoryLayer("production", TerritoryLayer.Kind.PLOT_TYPES);
         var projection = new TerritoryProjection(Set.of(TerritoryLayer.TOWNS, TerritoryLayer.NATIONS, production),
                 Map.of(production, Set.of("bank", "farm")));
