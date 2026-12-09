@@ -272,7 +272,10 @@ public final class TownyTerritorySource {
                     }
                     totalClaimedPlots -= removed.values().claimedPlots();
                     if (placeholders != null) {
-                        removed.residentIds().forEach(id -> residentsById.remove(id, removed.values()));
+                        removed.residentIds().forEach(id -> {
+                            residentsById.remove(id, removed.values());
+                            placeholders.remove(id, removed.values());
+                        });
                     }
                 }
             }
@@ -298,7 +301,12 @@ public final class TownyTerritorySource {
             preparedTowns.put(town.id(), new PreparedTown(territory, town.residentIds(), values));
             totalClaimedPlots += town.claimedPlots();
             if (placeholders != null) {
-                town.residentIds().forEach(id -> residentsById.put(id, values));
+                town.residentIds().forEach(id -> {
+                    residentsById.put(id, values);
+                    if (!captured.full) {
+                        placeholders.put(id, values);
+                    }
+                });
             }
         }
 
@@ -322,8 +330,8 @@ public final class TownyTerritorySource {
             preparedNations.keySet().retainAll(activeNations);
             snapshot = new TerritorySnapshot(captured.cellSize, towns);
         }
-        if (placeholders != null) {
-            placeholders.update(residentsById);
+        if (placeholders != null && captured.full) {
+            placeholders.replaceAll(residentsById);
         }
         return new Prepared(snapshot, preparedTowns.size(), totalClaimedPlots);
     }
