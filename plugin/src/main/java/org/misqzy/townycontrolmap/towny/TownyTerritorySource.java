@@ -398,8 +398,9 @@ public final class TownyTerritorySource {
         }
         Integer effectiveColor = Objects.equals(town.nationMapColor(), previous.mapColor())
                 ? current.mapColor() : town.nationMapColor();
-        return new Town(town.id(), town.name(), town.mayor(), town.residents(), town.plots(), town.spawns(), town.mapColor(),
-                current, effectiveColor, town.neutral(), town.ruined());
+        return new Town(town.id(), town.name(), town.mayor(), town.residentCount(), town.residents(), town.plots(),
+                town.spawns(), town.mapColor(), current, effectiveColor, town.neutral(), town.ruined(),
+                town.underAttack(), town.warStatus());
     }
 
     private static Integer mapColor(String value) {
