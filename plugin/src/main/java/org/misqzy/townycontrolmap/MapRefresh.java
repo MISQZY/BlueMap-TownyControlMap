@@ -6,7 +6,6 @@ import java.util.logging.Level;
 import de.bluecolored.bluemap.api.BlueMapAPI;
 import lombok.Getter;
 import lombok.experimental.Accessors;
-import org.bukkit.event.HandlerList;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.misqzy.townycontrolmap.PluginScheduler.ScheduledTask;
 import org.misqzy.townycontrolmap.bluemap.BlueMapPublisher;
@@ -59,12 +58,12 @@ final class MapRefresh {
     }
 
     void start() {
-        plugin.getServer().getPluginManager().registerEvents(changes, plugin);
+        changes.register(plugin);
         timer = scheduler.runGlobalTimer(this::tick, 1, 1);
     }
 
     void stop() {
-        HandlerList.unregisterAll(changes);
+        changes.unregister();
         if (timer != null) {
             timer.cancel();
         }
