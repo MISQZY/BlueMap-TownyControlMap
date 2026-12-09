@@ -270,7 +270,7 @@ public final class TownyControlMapPlugin extends JavaPlugin {
             var warIntegrations = WarIntegrations.create(getServer().getPluginManager(),
                     settings.integrations().siegeWarEnabled(), settings.integrations().townyWarEnabled(), getLogger());
             var source = new TownyTerritorySource(placeholders, settings.integrations()::formatTownName,
-                    settings.ignoredWorlds(), settings.ignoredTowns(), warIntegrations);
+                    settings.ignoredWorlds(), settings.ignoredTowns(), warIntegrations, settings.residentListLimit() > 0);
             var renderer = new BlueMapRenderer(settings);
             refresh = new MapRefresh(this, scheduler, source, renderer,
                     new BlueMapPublisher(renderer.emptyLayerSets()), renderTerritories, settings.refreshTicks(),

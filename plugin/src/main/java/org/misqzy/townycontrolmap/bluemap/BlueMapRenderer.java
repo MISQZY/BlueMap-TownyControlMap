@@ -155,7 +155,7 @@ public final class BlueMapRenderer {
                 Map.entry("neutral", Boolean.toString(area.neutral())),
                 Map.entry("ruined", Boolean.toString(area.ruined())),
                 Map.entry("plot-count", Integer.toString(area.plotCount())),
-                Map.entry("resident-count", Integer.toString(residents.size())),
+                Map.entry("resident-count", Integer.toString(area.residentCount())),
                 Map.entry("residents", residentList)
         );
         String label = expand(style.label(), values, false);

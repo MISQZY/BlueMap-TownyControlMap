@@ -143,7 +143,7 @@ public final class TerritoryProjection {
             String nation = town.nation() == null ? "" : town.nation().name();
             String king = town.nation() == null ? "" : town.nation().king();
             areas.add(new Area(key.world(), key.layer(), id, town.name(), nation, town.mayor(), king,
-                    cells.size(), town.residents(), group.owner(), group.type(), group.price(),
+                    cells.size(), town.residentCount(), town.residents(), group.owner(), group.type(), group.price(),
                     neutral, town.ruined(), town.warStatus(), enemies, footprints,
                     spawnsByWorld.getOrDefault(key.world(), List.of()), town.mapColor(), town.nationMapColor(), null));
         });
@@ -199,7 +199,7 @@ public final class TerritoryProjection {
                     || !cached.spawns().equals(territory.spawns)) {
                 touchedWorlds.add(key.world());
                 var area = new Area(key.world(), TerritoryLayer.NATIONS, key.nation().id().toString(), "",
-                        key.nation().name(), "", key.nation().king(), territory.cells.size(), List.of(), "", "", -1.0,
+                        key.nation().name(), "", key.nation().king(), territory.cells.size(), 0, List.of(), "", "", -1.0,
                         key.nation().neutral(), false, "", key.nation().enemies(),
                         PlotGeometry.merge(territory.cells, snapshot.cellSize()),
                         List.copyOf(territory.spawns), null, key.nation().mapColor(), spawnInWorld);
@@ -214,16 +214,28 @@ public final class TerritoryProjection {
     }
 
     public record Area(UUID world, TerritoryLayer layer, String id, String town, String nation, String mayor,
-                       String king, int plotCount, List<String> residents, String owner, String type, double price,
-                       boolean neutral, boolean ruined, String warStatus, List<String> enemies,
+                       String king, int plotCount, int residentCount, List<String> residents, String owner, String type,
+                       double price, boolean neutral, boolean ruined, String warStatus, List<String> enemies,
                        List<Footprint> footprints, List<Spawn> spawns, Integer townColor, Integer nationColor,
                        Spawn nationSpawn) {
         public Area {
             mayor = mayor == null ? "" : mayor;
             king = king == null ? "" : king;
             warStatus = warStatus == null ? "" : warStatus;
+            residents = List.copyOf(residents);
+            residentCount = Math.max(residentCount, residents.size());
             enemies = List.copyOf(enemies);
             spawns = List.copyOf(spawns);
+        }
+
+        public Area(UUID world, TerritoryLayer layer, String id, String town, String nation, String mayor,
+                    String king, int plotCount, List<String> residents, String owner, String type, double price,
+                    boolean neutral, boolean ruined, String warStatus, List<String> enemies,
+                    List<Footprint> footprints, List<Spawn> spawns, Integer townColor, Integer nationColor,
+                    Spawn nationSpawn) {
+            this(world, layer, id, town, nation, mayor, king, plotCount, residents.size(), residents, owner, type,
+                    price, neutral, ruined, warStatus, enemies, footprints, spawns, townColor, nationColor,
+                    nationSpawn);
         }
     }
 

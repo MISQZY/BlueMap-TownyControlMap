@@ -41,6 +41,7 @@ public final class TownyTerritorySource {
     private final Set<String> ignoredWorlds;
     private final Set<String> ignoredTowns;
     private final WarIntegrations warIntegrations;
+    private final boolean includeResidentNames;
     private final Map<UUID, PreparedTown> preparedTowns = new HashMap<>();
     private final Map<UUID, Set<UUID>> nationTownIds = new HashMap<>();
     private final Map<UUID, Nation> preparedNations = new HashMap<>();
@@ -48,21 +49,28 @@ public final class TownyTerritorySource {
     private long totalClaimedPlots;
 
     public TownyTerritorySource(TownPlaceholderData placeholders, UnaryOperator<String> townNameFormatter) {
-        this(placeholders, townNameFormatter, Set.of(), Set.of(), WarIntegrations.disabled());
+        this(placeholders, townNameFormatter, Set.of(), Set.of(), WarIntegrations.disabled(), true);
     }
 
     public TownyTerritorySource(TownPlaceholderData placeholders, UnaryOperator<String> townNameFormatter,
                                 Set<String> ignoredWorlds, Set<String> ignoredTowns) {
-        this(placeholders, townNameFormatter, ignoredWorlds, ignoredTowns, WarIntegrations.disabled());
+        this(placeholders, townNameFormatter, ignoredWorlds, ignoredTowns, WarIntegrations.disabled(), true);
     }
 
     public TownyTerritorySource(TownPlaceholderData placeholders, UnaryOperator<String> townNameFormatter,
                                 Set<String> ignoredWorlds, Set<String> ignoredTowns, WarIntegrations warIntegrations) {
+        this(placeholders, townNameFormatter, ignoredWorlds, ignoredTowns, warIntegrations, true);
+    }
+
+    public TownyTerritorySource(TownPlaceholderData placeholders, UnaryOperator<String> townNameFormatter,
+                                Set<String> ignoredWorlds, Set<String> ignoredTowns, WarIntegrations warIntegrations,
+                                boolean includeResidentNames) {
         this.placeholders = placeholders;
         this.townNameFormatter = townNameFormatter;
         this.ignoredWorlds = Set.copyOf(ignoredWorlds);
         this.ignoredTowns = Set.copyOf(ignoredTowns);
         this.warIntegrations = warIntegrations;
+        this.includeResidentNames = includeResidentNames;
     }
 
     public boolean hasPlaceholders() {
@@ -135,7 +143,7 @@ public final class TownyTerritorySource {
                     }
                 } else if (town.residentIndex < town.residents.length) {
                     town.readResident();
-                } else if (town.blockIndex < town.blocks.length) {
+                } else if (town.ensureBlocksLoaded() && town.blockIndex < town.blocks.length) {
                     town.readBlock();
                 } else {
                     town.finish();
@@ -160,7 +168,7 @@ public final class TownyTerritorySource {
         private final class TownCursor {
             private final com.palmergames.bukkit.towny.object.Town live;
             private final Resident[] residents;
-            private final TownBlock[] blocks;
+            private TownBlock[] blocks;
             private final List<String> names;
             private final List<UUID> residentIds;
             private final List<Plot> plots;
@@ -169,12 +177,20 @@ public final class TownyTerritorySource {
 
             private TownCursor(com.palmergames.bukkit.towny.object.Town live) {
                 this.live = live;
+                boolean needNames = includeTerritories && includeResidentNames;
+                boolean needResidents = needNames || placeholders != null;
                 // Towny exposes live collections. Keep stable reference lists for the ticks of this capture.
-                residents = live.getResidents().toArray(Resident[]::new);
-                blocks = includeTerritories ? live.getTownBlocks().toArray(TownBlock[]::new) : new TownBlock[0];
-                names = includeTerritories ? new ArrayList<>(residents.length) : List.of();
+                residents = needResidents ? live.getResidents().toArray(Resident[]::new) : new Resident[0];
+                names = needNames ? new ArrayList<>(residents.length) : List.of();
                 residentIds = placeholders != null ? new ArrayList<>(residents.length) : List.of();
-                plots = includeTerritories ? new ArrayList<>(blocks.length) : List.of();
+                plots = includeTerritories ? new ArrayList<>() : List.of();
+            }
+
+            private boolean ensureBlocksLoaded() {
+                if (blocks == null) {
+                    blocks = includeTerritories ? live.getTownBlocks().toArray(TownBlock[]::new) : new TownBlock[0];
+                }
+                return blocks.length > 0;
             }
 
             private void readResident() {
@@ -182,7 +198,7 @@ public final class TownyTerritorySource {
                 if (resident.getTownOrNull() != live) {
                     return;
                 }
-                if (includeTerritories) {
+                if (includeTerritories && includeResidentNames) {
                     names.add(resident.getName());
                 }
                 if (placeholders != null && resident.getUUID() != null) {
@@ -319,8 +335,8 @@ public final class TownyTerritorySource {
                     });
                     nationTownIds.computeIfAbsent(nation.id(), ignored -> new HashSet<>()).add(town.id());
                 }
-                territory = new Town(town.id(), townNameFormatter.apply(town.name()), town.mayor(), names,
-                        Set.copyOf(town.plots()), town.spawns(), town.color(), nation, town.nationColor(),
+                territory = new Town(town.id(), townNameFormatter.apply(town.name()), town.mayor(), town.residentCount(),
+                        names, Set.copyOf(town.plots()), town.spawns(), town.color(), nation, town.nationColor(),
                         town.neutral(), town.ruined(), town.underAttack(), town.warStatus());
                 if (town.underAttack()) {
                     underAttackTowns.add(town.id());
