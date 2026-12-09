@@ -30,6 +30,13 @@ import org.misqzy.townycontrolmap.core.TerritorySnapshot.SpawnType;
 import org.misqzy.townycontrolmap.core.TerritorySnapshot.TownDetails;
 import org.misqzy.townycontrolmap.integration.WarIntegrations;
 
+/**
+ * Time-sliced main-thread capture of Towny town state into immutable {@link Captured} data.
+ * <p>
+ * Because Towny exposes live mutable collections that can change between server ticks, each
+ * {@link TownCursor} copies {@code residents} and {@code townBlocks} into fixed arrays when
+ * starting a town and re-validates live membership on each slice.
+ */
 public final class TownyCaptureSession {
     private final boolean includeTerritories;
     private final boolean full;
@@ -233,7 +240,7 @@ public final class TownyCaptureSession {
         final Set<UUID> changedTowns;
         final List<TownData> towns;
 
-        private Captured(int cellSize, boolean includeTerritories, boolean full, Set<UUID> changedTowns, List<TownData> towns) {
+        Captured(int cellSize, boolean includeTerritories, boolean full, Set<UUID> changedTowns, List<TownData> towns) {
             this.cellSize = cellSize;
             this.includeTerritories = includeTerritories;
             this.full = full;

@@ -3,7 +3,6 @@ package org.misqzy.townycontrolmap.bluemap;
 import java.io.IOException;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
-import java.nio.file.AtomicMoveNotSupportedException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
@@ -15,6 +14,7 @@ import java.util.logging.Level;
 import de.bluecolored.bluemap.api.BlueMapAPI;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.misqzy.townycontrolmap.config.MapSettings;
+import org.misqzy.townycontrolmap.core.AtomicFiles;
 import org.misqzy.townycontrolmap.core.TerritoryLayer;
 
 public final class BlueMapWebControls {
@@ -91,7 +91,7 @@ public final class BlueMapWebControls {
         writeSettings(directory, settings);
     }
 
-    private static void writeSettings(Path directory, MapSettings settings) throws IOException {
+    static void writeSettings(Path directory, MapSettings settings) throws IOException {
         Files.createDirectories(directory);
         var script = new StringBuilder();
         if (settings.townsToolbarButton()) {
@@ -122,18 +122,7 @@ public final class BlueMapWebControls {
                 script.append("&point-height.").append(type.key()).append('=').append(style.height());
             }
         });
-        Path target = directory.resolve(SETTINGS_FILE);
-        Path pending = Files.createTempFile(directory, "controls-", ".tmp");
-        try {
-            Files.writeString(pending, script, StandardCharsets.UTF_8);
-            try {
-                Files.move(pending, target, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
-            } catch (AtomicMoveNotSupportedException exception) {
-                Files.move(pending, target, StandardCopyOption.REPLACE_EXISTING);
-            }
-        } finally {
-            Files.deleteIfExists(pending);
-        }
+        AtomicFiles.writeString(directory.resolve(SETTINGS_FILE), script, true);
     }
 
     private static String encodeLabel(String label) {

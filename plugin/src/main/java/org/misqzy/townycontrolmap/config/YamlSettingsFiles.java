@@ -2,10 +2,8 @@ package org.misqzy.townycontrolmap.config;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
-import java.nio.file.CopyOption;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.StandardCopyOption;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
@@ -18,6 +16,7 @@ import java.util.regex.Pattern;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.configuration.InvalidConfigurationException;
 import org.bukkit.configuration.file.YamlConfiguration;
+import org.misqzy.townycontrolmap.core.AtomicFiles;
 import org.misqzy.townycontrolmap.core.TerritoryLayer;
 
 record YamlSettingsFiles(YamlConfiguration general, YamlConfiguration layers, YamlConfiguration messages,
@@ -43,7 +42,7 @@ record YamlSettingsFiles(YamlConfiguration general, YamlConfiguration layers, Ya
         Path path = directory.resolve(name);
         var defaults = bundled(name);
         if (Files.notExists(path)) {
-            writeFile(path, defaults.saveToString());
+            AtomicFiles.writeString(path, defaults.saveToString(), false);
         }
 
         var loaded = new YamlConfiguration();
@@ -66,7 +65,7 @@ record YamlSettingsFiles(YamlConfiguration general, YamlConfiguration layers, Ya
             }
         }
         if (updated) {
-            writeFile(path, layers.saveToString(), StandardCopyOption.REPLACE_EXISTING);
+            AtomicFiles.writeString(path, layers.saveToString(), true);
         }
     }
 
@@ -87,10 +86,10 @@ record YamlSettingsFiles(YamlConfiguration general, YamlConfiguration layers, Ya
         Path english = localization.resolve("messages_en.yaml");
         Path russian = localization.resolve("messages_ru.yaml");
         if (Files.notExists(english)) {
-            writeFile(english, englishDefaults.saveToString());
+            AtomicFiles.writeString(english, englishDefaults.saveToString(), false);
         }
         if (Files.notExists(russian)) {
-            writeFile(russian, russianDefaults.saveToString());
+            AtomicFiles.writeString(russian, russianDefaults.saveToString(), false);
         }
 
         var fallback = new YamlConfiguration();
@@ -188,16 +187,6 @@ record YamlSettingsFiles(YamlConfiguration general, YamlConfiguration layers, Ya
             var config = new YamlConfiguration();
             config.loadFromString(new String(resource.readAllBytes(), StandardCharsets.UTF_8));
             return config;
-        }
-    }
-
-    private static void writeFile(Path path, String content, CopyOption... options) throws IOException {
-        Path temporary = Files.createTempFile(path.getParent(), path.getFileName().toString(), ".tmp");
-        try {
-            Files.writeString(temporary, content, StandardCharsets.UTF_8);
-            Files.move(temporary, path, options);
-        } finally {
-            Files.deleteIfExists(temporary);
         }
     }
 }

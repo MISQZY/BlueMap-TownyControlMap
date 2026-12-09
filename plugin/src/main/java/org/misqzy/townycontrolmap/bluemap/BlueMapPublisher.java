@@ -10,6 +10,13 @@ import de.bluecolored.bluemap.api.markers.MarkerSet;
 import lombok.RequiredArgsConstructor;
 import org.misqzy.townycontrolmap.core.TerritoryLayer;
 
+/**
+ * Publishes rendered {@link MarkerSet} layers to BlueMap maps.
+ * <p>
+ * {@link #publish(Map)} prepares the target map state outside the lock and synchronizes on
+ * {@code this} only for {@link #apply(Map)} and the {@code closed} guard, ensuring
+ * {@link #close()} cannot race with an in-flight publish.
+ */
 @RequiredArgsConstructor
 public final class BlueMapPublisher {
     private static final String SET_PREFIX = "towny-control-map.";

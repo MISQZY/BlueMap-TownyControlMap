@@ -17,6 +17,13 @@ import org.bukkit.event.world.WorldLoadEvent;
 import org.bukkit.event.world.WorldUnloadEvent;
 import org.bukkit.plugin.Plugin;
 
+/**
+ * Thread-safe accumulator of Towny and Bukkit territory change events.
+ * <p>
+ * Events fired asynchronously are queued as {@link DeferredChange} suppliers under {@code this}
+ * monitor so Towny domain objects are not accessed off-thread; {@link #drain(boolean)} must be
+ * called on the main server thread to resolve deferred IDs and hand off the batch.
+ */
 public final class TownyChanges implements Listener {
     private final TownChangeListener townListener = new TownChangeListener(this);
     private final NationChangeListener nationListener = new NationChangeListener(this);
@@ -46,6 +53,10 @@ public final class TownyChanges implements Listener {
         HandlerList.unregisterAll(nationListener);
     }
 
+    /**
+     * Atomically swaps out accumulated changes and resolves any deferred async suppliers
+     * on the caller's (main) thread.
+     */
     public Batch drain(boolean fullDue) {
         Batch batch;
         List<DeferredChange> pending;
