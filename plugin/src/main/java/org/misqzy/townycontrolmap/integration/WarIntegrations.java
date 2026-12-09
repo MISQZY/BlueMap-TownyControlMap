@@ -80,23 +80,37 @@ public final class WarIntegrations {
         }
         String summary;
         if (siege != null) {
-            summary = "Siege: " + siege.attacker() + " vs " + siege.defender()
-                    + " (" + siege.attackerPoints() + ":" + siege.defenderPoints() + ")";
+            var details = new StringBuilder();
+            details.append("Siege: ").append(siege.attacker()).append(" vs ").append(siege.defender())
+                    .append(" (").append(siege.attackerPoints()).append(':').append(siege.defenderPoints()).append(')');
+            if (!siege.status().isEmpty()) {
+                details.append(" · ").append(siege.status());
+            }
+            if (siege.sessionsTotal() > 0) {
+                details.append(" · ").append(siege.sessionsCompleted()).append('/').append(siege.sessionsTotal());
+            }
+            if (!siege.timeRemaining().isEmpty()) {
+                details.append(" · ").append(siege.timeRemaining());
+            }
+            summary = details.toString();
         } else {
             summary = "FlagWar (" + flagCount + ")";
         }
         return new TownWarState(true, summary);
     }
 
-    public record SiegeInfo(String attacker, String defender, int attackerPoints, int defenderPoints) {}
+    public record SiegeInfo(String attacker, String defender, int attackerPoints, int defenderPoints,
+                            String status, int sessionsCompleted, int sessionsTotal, String timeRemaining) {}
 
     public record TownWarState(boolean underAttack, String warStatus) {
         public static final TownWarState NONE = new TownWarState(false, "");
     }
 
     private record SiegeReader(Method getSieges, Method getTown, Method getStatus, Method isActive,
-                               Method getAttackerName, Method getDefenderName,
-                               Method getAttackerPoints, Method getDefenderPoints) {
+                               Method getStatusName, Method getAttackerName, Method getDefenderName,
+                               Method getAttackerPoints, Method getDefenderPoints,
+                               Method getSessionsCompleted, Method getSessionsTotal,
+                               Method getTimeRemaining) {
         static SiegeReader open(Logger logger) {
             try {
                 Class<?> controller = Class.forName("com.gmail.goosius.siegewar.SiegeController");
@@ -107,12 +121,33 @@ public final class WarIntegrations {
                         siege.getMethod("getTown"),
                         siege.getMethod("getStatus"),
                         status.getMethod("isActive"),
+                        optionalMethod(status, "getName"),
                         siege.getMethod("getAttackerName"),
                         siege.getMethod("getDefenderName"),
                         siege.getMethod("getAttackerBattlePoints"),
-                        siege.getMethod("getDefenderBattlePoints"));
+                        siege.getMethod("getDefenderBattlePoints"),
+                        optionalMethod(siege, "getNumBattleSessionsCompleted"),
+                        optionalClassMethod("com.gmail.goosius.siegewar.settings.SiegeWarSettings",
+                                "getSiegeDurationBattleSessions"),
+                        optionalMethod(siege, "getFormattedBattleTimeRemaining"));
             } catch (ReflectiveOperationException exception) {
                 logger.log(Level.WARNING, "Could not bind SiegeWar API", exception);
+                return null;
+            }
+        }
+
+        private static Method optionalMethod(Class<?> type, String name) {
+            try {
+                return type.getMethod(name);
+            } catch (NoSuchMethodException ignored) {
+                return null;
+            }
+        }
+
+        private static Method optionalClassMethod(String className, String name) {
+            try {
+                return Class.forName(className).getMethod(name);
+            } catch (ReflectiveOperationException ignored) {
                 return null;
             }
         }
@@ -122,6 +157,8 @@ public final class WarIntegrations {
             if (!(raw instanceof List<?> list) || list.isEmpty()) {
                 return Map.of();
             }
+            int sessionsTotal = getSessionsTotal != null && getSessionsTotal.invoke(null) instanceof Number n
+                    ? n.intValue() : 0;
             Map<UUID, SiegeInfo> active = new HashMap<>();
             for (Object item : list) {
                 if (item == null) {
@@ -137,7 +174,13 @@ public final class WarIntegrations {
                     String defender = String.valueOf(getDefenderName.invoke(item));
                     int attackerPoints = ((Number) getAttackerPoints.invoke(item)).intValue();
                     int defenderPoints = ((Number) getDefenderPoints.invoke(item)).intValue();
-                    active.put(town.getUUID(), new SiegeInfo(attacker, defender, attackerPoints, defenderPoints));
+                    String statusName = getStatusName != null ? String.valueOf(getStatusName.invoke(status)) : "";
+                    int sessionsCompleted = getSessionsCompleted != null
+                            && getSessionsCompleted.invoke(item) instanceof Number n ? n.intValue() : 0;
+                    String timeRemaining = getTimeRemaining != null
+                            ? String.valueOf(getTimeRemaining.invoke(item)) : "";
+                    active.put(town.getUUID(), new SiegeInfo(attacker, defender, attackerPoints, defenderPoints,
+                            statusName, sessionsCompleted, sessionsTotal, timeRemaining));
                 }
             }
             return active;
