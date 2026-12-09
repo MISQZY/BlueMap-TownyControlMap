@@ -108,7 +108,7 @@ public final class TerritoryProjection {
         Map<Set<Cell>, List<Footprint>> previousGeometries =
                 previousTown != null && previousTown.cellSize() == cellSize ? previousTown.geometries() : Map.of();
         Map<AreaKey, Set<Cell>> groups = new HashMap<>();
-        boolean atWar = town.nation() != null && !town.nation().enemies().isEmpty();
+        boolean atWar = (town.nation() != null && !town.nation().enemies().isEmpty()) || town.underAttack();
         boolean neutral = town.neutral() || (town.nation() != null && town.nation().neutral());
         for (Plot plot : town.plots()) {
             for (TerritoryLayer layer : layers) {
@@ -144,7 +144,7 @@ public final class TerritoryProjection {
             String king = town.nation() == null ? "" : town.nation().king();
             areas.add(new Area(key.world(), key.layer(), id, town.name(), nation, town.mayor(), king,
                     cells.size(), town.residents(), group.owner(), group.type(), group.price(),
-                    neutral, town.ruined(), enemies, footprints,
+                    neutral, town.ruined(), town.warStatus(), enemies, footprints,
                     spawnsByWorld.getOrDefault(key.world(), List.of()), town.mapColor(), town.nationMapColor(), null));
         });
         return new ProjectedTown(cellSize, town, List.copyOf(areas), Map.copyOf(geometries));
@@ -200,7 +200,7 @@ public final class TerritoryProjection {
                 touchedWorlds.add(key.world());
                 var area = new Area(key.world(), TerritoryLayer.NATIONS, key.nation().id().toString(), "",
                         key.nation().name(), "", key.nation().king(), territory.cells.size(), List.of(), "", "", -1.0,
-                        key.nation().neutral(), false, key.nation().enemies(),
+                        key.nation().neutral(), false, "", key.nation().enemies(),
                         PlotGeometry.merge(territory.cells, snapshot.cellSize()),
                         List.copyOf(territory.spawns), null, key.nation().mapColor(), spawnInWorld);
                 cached = new ProjectedNation(snapshot.cellSize(), Set.copyOf(territory.cells),
@@ -215,12 +215,13 @@ public final class TerritoryProjection {
 
     public record Area(UUID world, TerritoryLayer layer, String id, String town, String nation, String mayor,
                        String king, int plotCount, List<String> residents, String owner, String type, double price,
-                       boolean neutral, boolean ruined, List<String> enemies,
+                       boolean neutral, boolean ruined, String warStatus, List<String> enemies,
                        List<Footprint> footprints, List<Spawn> spawns, Integer townColor, Integer nationColor,
                        Spawn nationSpawn) {
         public Area {
             mayor = mayor == null ? "" : mayor;
             king = king == null ? "" : king;
+            warStatus = warStatus == null ? "" : warStatus;
             enemies = List.copyOf(enemies);
             spawns = List.copyOf(spawns);
         }

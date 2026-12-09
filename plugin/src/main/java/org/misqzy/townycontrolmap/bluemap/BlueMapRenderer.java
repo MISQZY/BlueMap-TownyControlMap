@@ -150,6 +150,7 @@ public final class BlueMapRenderer {
                 Map.entry("price", formatPrice(area.price())),
                 Map.entry("enemies", String.join(", ", area.enemies())),
                 Map.entry("enemy-count", Integer.toString(area.enemies().size())),
+                Map.entry("war-status", area.warStatus()),
                 Map.entry("neutral", Boolean.toString(area.neutral())),
                 Map.entry("ruined", Boolean.toString(area.ruined())),
                 Map.entry("plot-count", Integer.toString(area.plotCount())),

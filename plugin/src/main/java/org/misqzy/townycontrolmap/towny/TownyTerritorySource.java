@@ -32,6 +32,7 @@ import org.misqzy.townycontrolmap.core.TerritorySnapshot.Plot;
 import org.misqzy.townycontrolmap.core.TerritorySnapshot.Spawn;
 import org.misqzy.townycontrolmap.core.TerritorySnapshot.SpawnType;
 import org.misqzy.townycontrolmap.core.TerritorySnapshot.Town;
+import org.misqzy.townycontrolmap.integration.WarIntegrations;
 
 public final class TownyTerritorySource {
     private static final Pattern MAP_COLOR = Pattern.compile("#?[0-9a-fA-F]{6}");
@@ -39,21 +40,28 @@ public final class TownyTerritorySource {
     private final UnaryOperator<String> townNameFormatter;
     private final Set<String> ignoredWorlds;
     private final Set<String> ignoredTowns;
+    private final WarIntegrations warIntegrations;
     private final Map<UUID, PreparedTown> preparedTowns = new HashMap<>();
     private final Map<UUID, Set<UUID>> nationTownIds = new HashMap<>();
     private final Map<UUID, Nation> preparedNations = new HashMap<>();
     private long totalClaimedPlots;
 
     public TownyTerritorySource(TownPlaceholderData placeholders, UnaryOperator<String> townNameFormatter) {
-        this(placeholders, townNameFormatter, Set.of(), Set.of());
+        this(placeholders, townNameFormatter, Set.of(), Set.of(), WarIntegrations.disabled());
     }
 
     public TownyTerritorySource(TownPlaceholderData placeholders, UnaryOperator<String> townNameFormatter,
                                 Set<String> ignoredWorlds, Set<String> ignoredTowns) {
+        this(placeholders, townNameFormatter, ignoredWorlds, ignoredTowns, WarIntegrations.disabled());
+    }
+
+    public TownyTerritorySource(TownPlaceholderData placeholders, UnaryOperator<String> townNameFormatter,
+                                Set<String> ignoredWorlds, Set<String> ignoredTowns, WarIntegrations warIntegrations) {
         this.placeholders = placeholders;
         this.townNameFormatter = townNameFormatter;
         this.ignoredWorlds = Set.copyOf(ignoredWorlds);
         this.ignoredTowns = Set.copyOf(ignoredTowns);
+        this.warIntegrations = warIntegrations;
     }
 
     public boolean hasPlaceholders() {
@@ -74,6 +82,7 @@ public final class TownyTerritorySource {
         private final Map<Resident, Owner> owners = new IdentityHashMap<>();
         private final Map<String, String> typeNames = new HashMap<>();
         private final Map<UUID, Nation> nations = new HashMap<>();
+        private final Map<UUID, WarIntegrations.SiegeInfo> activeSieges = warIntegrations.activeSiegesByTown();
         private final List<TownData> collected = new ArrayList<>();
         private TownCursor town;
 
@@ -211,14 +220,17 @@ public final class TownyTerritorySource {
                         nationalColor = mapColor(live.getNationMapColorHexCode());
                     }
                 }
-                collected.add(new TownData(id, live.getName(), mayor, nationName, neutral, ruined, live.getNumResidents(),
+                WarIntegrations.TownWarState warState = warIntegrations.readTownWar(live, activeSieges);
+                collected.add(new TownData(id, live.getName(), mayor, nationName, neutral, ruined,
+                        warState.underAttack(), warState.warStatus(), live.getNumResidents(),
                         live.getNumTownBlocks(), names, residentIds, plots, spawns, color, nation, nationalColor));
             }
         }
     }
 
     private record TownData(UUID id, String name, String mayor, String nationName, boolean neutral, boolean ruined,
-                            int residentCount, int claimedPlots, List<String> residentNames, List<UUID> residentIds,
+                            boolean underAttack, String warStatus, int residentCount, int claimedPlots,
+                            List<String> residentNames, List<UUID> residentIds,
                             List<Plot> plots, List<Spawn> spawns, Integer color, Nation nation, Integer nationColor) {}
 
     public static final class Captured {
@@ -292,11 +304,14 @@ public final class TownyTerritorySource {
                 }
                 territory = new Town(town.id(), townNameFormatter.apply(town.name()), town.mayor(), names,
                         Set.copyOf(town.plots()), town.spawns(), town.color(), nation, town.nationColor(),
-                        town.neutral(), town.ruined());
+                        town.neutral(), town.ruined(), town.underAttack(), town.warStatus());
             }
             Nation effectiveNation = territory != null ? territory.nation() : town.nation();
             String king = effectiveNation != null ? effectiveNation.king() : "";
             int enemiesCount = effectiveNation != null ? effectiveNation.enemies().size() : 0;
+            if (town.underAttack() && enemiesCount == 0) {
+                enemiesCount = 1;
+            }
             var values = new TownPlaceholderData.Values(town.name(), town.nationName(), town.mayor(), king,
                     town.residentCount(), town.claimedPlots(), enemiesCount);
             preparedTowns.put(town.id(), new PreparedTown(territory, town.residentIds(), values));

@@ -1,0 +1,152 @@
+package org.misqzy.townycontrolmap.integration;
+
+import java.lang.reflect.Method;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import java.util.logging.Level;
+import java.util.logging.Logger;
+
+import com.palmergames.bukkit.towny.object.Town;
+import org.bukkit.plugin.PluginManager;
+
+public final class WarIntegrations {
+    private static final WarIntegrations DISABLED = new WarIntegrations(null, null, null);
+    private final SiegeReader siegeReader;
+    private final FlagWarReader flagWarReader;
+    private final Logger logger;
+
+    private WarIntegrations(SiegeReader siegeReader, FlagWarReader flagWarReader, Logger logger) {
+        this.siegeReader = siegeReader;
+        this.flagWarReader = flagWarReader;
+        this.logger = logger;
+    }
+
+    public static WarIntegrations disabled() {
+        return DISABLED;
+    }
+
+    public static WarIntegrations create(PluginManager plugins, boolean siegeWarEnabled, boolean townyWarEnabled,
+                                         Logger logger) {
+        SiegeReader siege = siegeWarEnabled && plugins.isPluginEnabled("SiegeWar") ? SiegeReader.open(logger) : null;
+        FlagWarReader flagWar = townyWarEnabled && plugins.isPluginEnabled("FlagWar") ? FlagWarReader.open(logger) : null;
+        if (siege == null && flagWar == null) {
+            return DISABLED;
+        }
+        return new WarIntegrations(siege, flagWar, logger);
+    }
+
+    public Map<UUID, SiegeInfo> activeSiegesByTown() {
+        if (siegeReader == null) {
+            return Map.of();
+        }
+        try {
+            return siegeReader.readActiveSieges();
+        } catch (ReflectiveOperationException | RuntimeException exception) {
+            logger.log(Level.WARNING, "Could not read active SiegeWar sieges", exception);
+            return Map.of();
+        }
+    }
+
+    public TownWarState readTownWar(Town town, Map<UUID, SiegeInfo> activeSieges) {
+        SiegeInfo siege = activeSieges.get(town.getUUID());
+        int flagCount = 0;
+        if (flagWarReader != null) {
+            try {
+                flagCount = flagWarReader.activeFlags(town);
+            } catch (ReflectiveOperationException | RuntimeException exception) {
+                logger.log(Level.WARNING, "Could not read FlagWar state for town " + town.getName(), exception);
+            }
+        }
+        if (siege == null && flagCount == 0) {
+            return TownWarState.NONE;
+        }
+        String summary;
+        if (siege != null) {
+            summary = "Siege: " + siege.attacker() + " vs " + siege.defender()
+                    + " (" + siege.attackerPoints() + ":" + siege.defenderPoints() + ")";
+        } else {
+            summary = "FlagWar (" + flagCount + ")";
+        }
+        return new TownWarState(true, summary);
+    }
+
+    public record SiegeInfo(String attacker, String defender, int attackerPoints, int defenderPoints) {}
+
+    public record TownWarState(boolean underAttack, String warStatus) {
+        public static final TownWarState NONE = new TownWarState(false, "");
+    }
+
+    private record SiegeReader(Method getSieges, Method getTown, Method getStatus, Method isActive,
+                               Method getAttackerName, Method getDefenderName,
+                               Method getAttackerPoints, Method getDefenderPoints) {
+        static SiegeReader open(Logger logger) {
+            try {
+                Class<?> controller = Class.forName("com.gmail.goosius.siegewar.SiegeController");
+                Class<?> siege = Class.forName("com.gmail.goosius.siegewar.objects.Siege");
+                Class<?> status = Class.forName("com.gmail.goosius.siegewar.enums.SiegeStatus");
+                return new SiegeReader(
+                        controller.getMethod("getSieges"),
+                        siege.getMethod("getTown"),
+                        siege.getMethod("getStatus"),
+                        status.getMethod("isActive"),
+                        siege.getMethod("getAttackerName"),
+                        siege.getMethod("getDefenderName"),
+                        siege.getMethod("getAttackerBattlePoints"),
+                        siege.getMethod("getDefenderBattlePoints"));
+            } catch (ReflectiveOperationException exception) {
+                logger.log(Level.WARNING, "Could not bind SiegeWar API", exception);
+                return null;
+            }
+        }
+
+        Map<UUID, SiegeInfo> readActiveSieges() throws ReflectiveOperationException {
+            Object raw = getSieges.invoke(null);
+            if (!(raw instanceof List<?> list) || list.isEmpty()) {
+                return Map.of();
+            }
+            Map<UUID, SiegeInfo> active = new HashMap<>();
+            for (Object item : list) {
+                if (item == null) {
+                    continue;
+                }
+                Object status = getStatus.invoke(item);
+                if (status == null || !Boolean.TRUE.equals(isActive.invoke(status))) {
+                    continue;
+                }
+                Object townObj = getTown.invoke(item);
+                if (townObj instanceof Town town) {
+                    String attacker = String.valueOf(getAttackerName.invoke(item));
+                    String defender = String.valueOf(getDefenderName.invoke(item));
+                    int attackerPoints = ((Number) getAttackerPoints.invoke(item)).intValue();
+                    int defenderPoints = ((Number) getDefenderPoints.invoke(item)).intValue();
+                    active.put(town.getUUID(), new SiegeInfo(attacker, defender, attackerPoints, defenderPoints));
+                }
+            }
+            return active;
+        }
+    }
+
+    private record FlagWarReader(Method isUnderAttack, Method getCellsUnderAttack) {
+        static FlagWarReader open(Logger logger) {
+            try {
+                Class<?> api = Class.forName("io.github.townyadvanced.flagwar.FlagWarAPI");
+                return new FlagWarReader(
+                        api.getMethod("isUnderAttack", Town.class),
+                        api.getMethod("getCellsUnderAttack", Town.class));
+            } catch (ReflectiveOperationException exception) {
+                logger.log(Level.WARNING, "Could not bind FlagWar API", exception);
+                return null;
+            }
+        }
+
+        int activeFlags(Town town) throws ReflectiveOperationException {
+            if (!Boolean.TRUE.equals(isUnderAttack.invoke(null, town))) {
+                return 0;
+            }
+            Object raw = getCellsUnderAttack.invoke(null, town);
+            return raw instanceof List<?> list ? list.size() : 1;
+        }
+    }
+}

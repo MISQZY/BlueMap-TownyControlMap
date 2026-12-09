@@ -23,6 +23,7 @@ import org.misqzy.townycontrolmap.config.CommandMessage;
 import org.misqzy.townycontrolmap.config.MapSettings;
 import org.misqzy.townycontrolmap.integration.FlectonePulseMessages;
 import org.misqzy.townycontrolmap.integration.TownyPlaceholderExpansion;
+import org.misqzy.townycontrolmap.integration.WarIntegrations;
 import org.misqzy.townycontrolmap.towny.TownPlaceholderData;
 import org.misqzy.townycontrolmap.towny.TownyTerritorySource;
 
@@ -266,8 +267,10 @@ public final class TownyControlMapPlugin extends JavaPlugin {
 
         boolean renderTerritories = !settings.layers().isEmpty();
         if (renderTerritories || placeholders != null) {
+            var warIntegrations = WarIntegrations.create(getServer().getPluginManager(),
+                    settings.integrations().siegeWarEnabled(), settings.integrations().townyWarEnabled(), getLogger());
             var source = new TownyTerritorySource(placeholders, settings.integrations()::formatTownName,
-                    settings.ignoredWorlds(), settings.ignoredTowns());
+                    settings.ignoredWorlds(), settings.ignoredTowns(), warIntegrations);
             var renderer = new BlueMapRenderer(settings);
             refresh = new MapRefresh(this, scheduler, source, renderer,
                     new BlueMapPublisher(renderer.emptyLayerSets()), renderTerritories, settings.refreshTicks(),
