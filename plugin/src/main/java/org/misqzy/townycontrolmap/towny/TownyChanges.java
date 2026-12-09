@@ -21,10 +21,12 @@ import com.palmergames.bukkit.towny.event.RenameNationEvent;
 import com.palmergames.bukkit.towny.event.RenameResidentEvent;
 import com.palmergames.bukkit.towny.event.RenameTownEvent;
 import com.palmergames.bukkit.towny.event.TownAddResidentEvent;
+import com.palmergames.bukkit.towny.event.TownAddResidentRankEvent;
 import com.palmergames.bukkit.towny.event.TownClaimEvent;
 import com.palmergames.bukkit.towny.event.TownRemoveResidentEvent;
+import com.palmergames.bukkit.towny.event.TownRemoveResidentRankEvent;
 import com.palmergames.bukkit.towny.event.TownyLoadedDatabaseEvent;
-import com.palmergames.bukkit.towny.event.nation.NationKingChangeEvent;
+import com.palmergames.bukkit.towny.event.economy.TownTransactionEvent;
 import com.palmergames.bukkit.towny.event.nation.NationMergeEvent;
 import com.palmergames.bukkit.towny.event.nation.NationSetSpawnEvent;
 import com.palmergames.bukkit.towny.event.nation.NationTownLeaveEvent;
@@ -33,13 +35,23 @@ import com.palmergames.bukkit.towny.event.plot.PlotNotForSaleEvent;
 import com.palmergames.bukkit.towny.event.plot.PlotSetForSaleEvent;
 import com.palmergames.bukkit.towny.event.plot.changeowner.PlotChangeOwnerEvent;
 import com.palmergames.bukkit.towny.event.town.TownCedePlotEvent;
+import com.palmergames.bukkit.towny.event.nation.NationKingChangeEvent;
 import com.palmergames.bukkit.towny.event.town.TownMayorChangedEvent;
 import com.palmergames.bukkit.towny.event.town.TownMergeEvent;
+import com.palmergames.bukkit.towny.event.town.TownReclaimedEvent;
 import com.palmergames.bukkit.towny.event.town.TownRuinedEvent;
 import com.palmergames.bukkit.towny.event.town.TownSetOutpostSpawnEvent;
 import com.palmergames.bukkit.towny.event.town.TownSetSpawnEvent;
+import com.palmergames.bukkit.towny.event.town.TownTrustAddEvent;
+import com.palmergames.bukkit.towny.event.town.TownTrustRemoveEvent;
 import com.palmergames.bukkit.towny.event.town.TownUnclaimEvent;
+import com.palmergames.bukkit.towny.event.town.toggle.TownToggleExplosionEvent;
+import com.palmergames.bukkit.towny.event.town.toggle.TownToggleFireEvent;
+import com.palmergames.bukkit.towny.event.town.toggle.TownToggleMobsEvent;
 import com.palmergames.bukkit.towny.event.town.toggle.TownToggleNeutralEvent;
+import com.palmergames.bukkit.towny.event.town.toggle.TownTogglePVPEvent;
+import com.palmergames.bukkit.towny.event.town.toggle.TownTogglePublicEvent;
+import com.palmergames.bukkit.towny.event.town.toggle.TownToggleTaxPercentEvent;
 import com.palmergames.bukkit.towny.object.Town;
 import org.bukkit.event.Event;
 import org.bukkit.event.EventHandler;
@@ -134,6 +146,42 @@ public final class TownyChanges implements Listener {
 
     @EventHandler(priority = EventPriority.MONITOR)
     public void onTownRuined(TownRuinedEvent event) { town(event, event::getTown); }
+
+    @EventHandler(priority = EventPriority.MONITOR)
+    public void onTownReclaimed(TownReclaimedEvent event) { town(event, event::getTown); }
+
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onTownTogglePvp(TownTogglePVPEvent event) { town(event, event::getTown); }
+
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onTownToggleMobs(TownToggleMobsEvent event) { town(event, event::getTown); }
+
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onTownToggleExplosion(TownToggleExplosionEvent event) { town(event, event::getTown); }
+
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onTownToggleFire(TownToggleFireEvent event) { town(event, event::getTown); }
+
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onTownTogglePublic(TownTogglePublicEvent event) { town(event, event::getTown); }
+
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onTownToggleTaxPercent(TownToggleTaxPercentEvent event) { town(event, event::getTown); }
+
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onTownTrustAdd(TownTrustAddEvent event) { town(event, event::getTown); }
+
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onTownTrustRemove(TownTrustRemoveEvent event) { town(event, event::getTown); }
+
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onTownRankAdd(TownAddResidentRankEvent event) { town(event, event::getTown); }
+
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onTownRankRemove(TownRemoveResidentRankEvent event) { town(event, event::getTown); }
+
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onTownTransaction(TownTransactionEvent event) { town(event, event::getTown); }
 
     @EventHandler(priority = EventPriority.MONITOR)
     public void onNationAddEnemy(NationAddEnemyEvent event) {
