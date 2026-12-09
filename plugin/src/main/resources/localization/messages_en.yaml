@@ -34,8 +34,14 @@ layers:
     name: Nations
     marker-label: '{nation}'
     popup: '<strong>{nation}</strong>'
-  farms:
-    name: Farms
+  for-sale:
+    name: For sale
+  shops:
+    name: Shops
+  arenas:
+    name: Arenas
+  at-war:
+    name: At war
   residents:
     name: Resident plots
     marker-label: '{owner} · {town}'

@@ -101,7 +101,7 @@ custom:
       name: layers.target-plots.name
     map:
       hidden-by-default: true
-      sorting: 30
+      sorting: 45
       render-order: 30
       depth-test: false
       height:
@@ -118,8 +118,100 @@ custom:
         color: '#CF8D32'
         opacity: 0.44
 
-  farms:
-    source: plot-types
-    types: [farm]
+  for-sale:
+    source: for-sale
+    types: []
     description:
-      name: layers.farms.name
+      name: layers.for-sale.name
+      marker-label: '{town} · {price}'
+      popup: '<strong>For sale ({price})</strong><br>{town}'
+    map:
+      hidden-by-default: true
+      sorting: 25
+      render-order: 35
+      depth-test: false
+      height:
+        mode: spawn
+        level: 66
+        offset: 0.25
+    style:
+      color-source: fixed
+      line:
+        color: '#2E8B57'
+        width: 2
+        opacity: 1.0
+      fill:
+        color: '#2E8B57'
+        opacity: 0.4
+
+  shops:
+    source: plot-types
+    types: [shop]
+    description:
+      name: layers.shops.name
+    map:
+      hidden-by-default: true
+      sorting: 30
+      render-order: 30
+      depth-test: false
+      height:
+        mode: spawn
+        level: 66
+        offset: 0.3
+    style:
+      color-source: fixed
+      line:
+        color: '#D4A017'
+        width: 2
+        opacity: 1.0
+      fill:
+        color: '#D4A017'
+        opacity: 0.4
+
+  arenas:
+    source: plot-types
+    types: [arena]
+    description:
+      name: layers.arenas.name
+    map:
+      hidden-by-default: true
+      sorting: 35
+      render-order: 30
+      depth-test: false
+      height:
+        mode: spawn
+        level: 66
+        offset: 0.3
+    style:
+      color-source: fixed
+      line:
+        color: '#C0392B'
+        width: 2
+        opacity: 1.0
+      fill:
+        color: '#C0392B'
+        opacity: 0.4
+
+  at-war:
+    source: at-war
+    types: []
+    description:
+      name: layers.at-war.name
+    map:
+      hidden-by-default: true
+      sorting: 40
+      render-order: 40
+      depth-test: false
+      height:
+        mode: spawn
+        level: 66
+        offset: 0.35
+    style:
+      color-source: fixed
+      line:
+        color: '#E74C3C'
+        width: 2
+        opacity: 1.0
+      fill:
+        color: '#E74C3C'
+        opacity: 0.45

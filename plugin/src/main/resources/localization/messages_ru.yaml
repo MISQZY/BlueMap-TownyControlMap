@@ -34,8 +34,14 @@ layers:
     name: Нации
     marker-label: '{nation}'
     popup: '<strong>{nation}</strong>'
-  farms:
-    name: Фермы
+  for-sale:
+    name: На продаже
+  shops:
+    name: Магазины
+  arenas:
+    name: Арены
+  at-war:
+    name: В состоянии войны
   residents:
     name: Участки жителей
     marker-label: '{owner} · {town}'
