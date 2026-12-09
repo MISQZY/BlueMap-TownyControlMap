@@ -3,7 +3,6 @@ package org.misqzy.townycontrolmap.core;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.AtomicMoveNotSupportedException;
-import java.nio.file.CopyOption;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
@@ -23,17 +22,14 @@ public final class AtomicFiles {
         Path temporary = Files.createTempFile(parent, target.getFileName().toString(), ".tmp");
         try {
             Files.writeString(temporary, content, StandardCharsets.UTF_8);
-            CopyOption[] atomicOptions = replaceExisting
-                    ? new CopyOption[]{StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING}
-                    : new CopyOption[]{StandardCopyOption.ATOMIC_MOVE};
+            if (!replaceExisting) {
+                Files.move(temporary, target);
+                return;
+            }
             try {
-                Files.move(temporary, target, atomicOptions);
+                Files.move(temporary, target, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
             } catch (AtomicMoveNotSupportedException exception) {
-                if (replaceExisting) {
-                    Files.move(temporary, target, StandardCopyOption.REPLACE_EXISTING);
-                } else {
-                    Files.move(temporary, target);
-                }
+                Files.move(temporary, target, StandardCopyOption.REPLACE_EXISTING);
             }
         } finally {
             Files.deleteIfExists(temporary);
