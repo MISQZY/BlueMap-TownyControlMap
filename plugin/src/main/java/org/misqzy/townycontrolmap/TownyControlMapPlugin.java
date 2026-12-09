@@ -11,6 +11,7 @@ import org.bukkit.command.RemoteConsoleCommandSender;
 import org.bukkit.configuration.InvalidConfigurationException;
 import org.bukkit.entity.Player;
 import org.bukkit.plugin.java.JavaPlugin;
+import org.jspecify.annotations.Nullable;
 import org.misqzy.townycontrolmap.PluginScheduler.ScheduledTask;
 import org.misqzy.townycontrolmap.bluemap.BlueMapPublisher;
 import org.misqzy.townycontrolmap.bluemap.BlueMapRenderer;
@@ -27,15 +28,15 @@ import org.misqzy.townycontrolmap.towny.TownyTerritorySource;
 public final class TownyControlMapPlugin extends JavaPlugin {
     @Getter
     @Accessors(fluent = true)
-    private MapSettings settings;
+    private @Nullable MapSettings settings;
     private PluginScheduler scheduler;
-    private BlueMapWebControls webControls;
-    private Runnable stopPlaceholders;
+    private @Nullable BlueMapWebControls webControls;
+    private @Nullable Runnable stopPlaceholders;
     @Getter
     @Accessors(fluent = true)
-    private MapRefresh refresh;
+    private @Nullable MapRefresh refresh;
     private boolean reloading;
-    private ScheduledTask reloadTask;
+    private @Nullable ScheduledTask reloadTask;
 
     @Override
     public void onLoad() {
@@ -83,7 +84,7 @@ public final class TownyControlMapPlugin extends JavaPlugin {
         send(sender, CommandMessage.RELOAD_STARTED);
     }
 
-    private void completeReload(CommandSender sender, MapSettings updated, Throwable failure) {
+    private void completeReload(CommandSender sender, @Nullable MapSettings updated, @Nullable Throwable failure) {
         if (!reloading || !isEnabled()) {
             return;
         }

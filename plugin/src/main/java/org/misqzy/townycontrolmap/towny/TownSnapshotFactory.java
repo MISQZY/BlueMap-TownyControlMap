@@ -14,6 +14,7 @@ import com.palmergames.bukkit.towny.object.Town;
 import com.palmergames.bukkit.towny.object.TownyObject;
 import lombok.experimental.UtilityClass;
 import org.bukkit.Location;
+import org.jspecify.annotations.Nullable;
 import org.misqzy.townycontrolmap.core.TerritorySnapshot.Nation;
 import org.misqzy.townycontrolmap.core.TerritorySnapshot.Owner;
 import org.misqzy.townycontrolmap.core.TerritorySnapshot.Spawn;
@@ -63,19 +64,19 @@ final class TownSnapshotFactory {
                 liveNation.isNeutral(), enemies);
     }
 
-    Integer mapColor(String value) {
+    @Nullable Integer mapColor(@Nullable String value) {
         return value != null && MAP_COLOR.matcher(value).matches()
                 ? Integer.parseInt(value.startsWith("#") ? value.substring(1) : value, 16) : null;
     }
 
-    void addSpawn(List<Spawn> spawns, Location location, SpawnType type) {
+    void addSpawn(List<Spawn> spawns, @Nullable Location location, SpawnType type) {
         Spawn spawn = createSpawn(location, type);
         if (spawn != null) {
             spawns.add(spawn);
         }
     }
 
-    Spawn createSpawn(Location location, SpawnType type) {
+    @Nullable Spawn createSpawn(@Nullable Location location, SpawnType type) {
         if (location != null && location.isWorldLoaded()) {
             var world = location.getWorld();
             if (world != null) {

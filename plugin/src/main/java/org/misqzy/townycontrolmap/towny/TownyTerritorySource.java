@@ -10,6 +10,7 @@ import java.util.UUID;
 import java.util.function.UnaryOperator;
 
 import com.palmergames.bukkit.towny.Towny;
+import org.jspecify.annotations.Nullable;
 import org.misqzy.townycontrolmap.core.TerritorySnapshot;
 import org.misqzy.townycontrolmap.core.TerritorySnapshot.Nation;
 import org.misqzy.townycontrolmap.core.TerritorySnapshot.Town;
@@ -19,7 +20,7 @@ import org.misqzy.townycontrolmap.towny.TownyCaptureSession.Captured;
 import org.misqzy.townycontrolmap.towny.TownyCaptureSession.TownData;
 
 public final class TownyTerritorySource {
-    private final TownPlaceholderData placeholders;
+    private final @Nullable TownPlaceholderData placeholders;
     private final UnaryOperator<String> townNameFormatter;
     private final CaptureOptions captureOptions;
     private final Map<UUID, PreparedTown> preparedTowns = new HashMap<>();
@@ -28,27 +29,27 @@ public final class TownyTerritorySource {
     private final Set<UUID> underAttackTowns = new HashSet<>();
     private long totalClaimedPlots;
 
-    public TownyTerritorySource(TownPlaceholderData placeholders, UnaryOperator<String> townNameFormatter) {
+    public TownyTerritorySource(@Nullable TownPlaceholderData placeholders, UnaryOperator<String> townNameFormatter) {
         this(placeholders, townNameFormatter, Set.of(), Set.of(), WarIntegrations.disabled(), true);
     }
 
-    public TownyTerritorySource(TownPlaceholderData placeholders, UnaryOperator<String> townNameFormatter,
+    public TownyTerritorySource(@Nullable TownPlaceholderData placeholders, UnaryOperator<String> townNameFormatter,
                                 Set<String> ignoredWorlds, Set<String> ignoredTowns) {
         this(placeholders, townNameFormatter, ignoredWorlds, ignoredTowns, WarIntegrations.disabled(), true);
     }
 
-    public TownyTerritorySource(TownPlaceholderData placeholders, UnaryOperator<String> townNameFormatter,
+    public TownyTerritorySource(@Nullable TownPlaceholderData placeholders, UnaryOperator<String> townNameFormatter,
                                 Set<String> ignoredWorlds, Set<String> ignoredTowns, WarIntegrations warIntegrations) {
         this(placeholders, townNameFormatter, ignoredWorlds, ignoredTowns, warIntegrations, true);
     }
 
-    public TownyTerritorySource(TownPlaceholderData placeholders, UnaryOperator<String> townNameFormatter,
+    public TownyTerritorySource(@Nullable TownPlaceholderData placeholders, UnaryOperator<String> townNameFormatter,
                                 Set<String> ignoredWorlds, Set<String> ignoredTowns, WarIntegrations warIntegrations,
                                 boolean includeResidentNames) {
         this(placeholders, townNameFormatter, ignoredWorlds, ignoredTowns, warIntegrations, includeResidentNames, 0, 0);
     }
 
-    public TownyTerritorySource(TownPlaceholderData placeholders, UnaryOperator<String> townNameFormatter,
+    public TownyTerritorySource(@Nullable TownPlaceholderData placeholders, UnaryOperator<String> townNameFormatter,
                                 Set<String> ignoredWorlds, Set<String> ignoredTowns, WarIntegrations warIntegrations,
                                 boolean includeResidentNames, int minTownBlocks, int minResidents) {
         this.placeholders = placeholders;
@@ -75,14 +76,14 @@ public final class TownyTerritorySource {
         return captureOptions.warIntegrations().hasActiveFlags();
     }
 
-    public TownyCaptureSession begin(boolean includeTerritories, TownyChanges.Batch changes) {
+    public @Nullable TownyCaptureSession begin(boolean includeTerritories, TownyChanges.Batch changes) {
         return Towny.getPlugin().isError() ? null : new TownyCaptureSession(
                 includeTerritories, changes, nationTownIds, captureOptions);
     }
 
-    private record PreparedTown(Town territory, List<UUID> residentIds, TownPlaceholderData.Values values) {}
+    private record PreparedTown(@Nullable Town territory, List<UUID> residentIds, TownPlaceholderData.Values values) {}
 
-    public record Prepared(TerritorySnapshot snapshot, int townCount, long claimedPlots) {}
+    public record Prepared(@Nullable TerritorySnapshot snapshot, int townCount, long claimedPlots) {}
 
     public Prepared prepare(Captured captured) {
         Map<UUID, TownPlaceholderData.Values> fullResidents =

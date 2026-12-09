@@ -9,14 +9,15 @@ import com.palmergames.bukkit.towny.object.Town;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import org.bukkit.plugin.PluginManager;
+import org.jspecify.annotations.Nullable;
 
 @RequiredArgsConstructor(access = AccessLevel.PRIVATE)
 public final class WarIntegrations {
     private static final WarIntegrations DISABLED = new WarIntegrations(null, null, false, null);
-    private final SiegeWarBridge siegeReader;
-    private final FlagWarBridge flagWarReader;
+    private final @Nullable SiegeWarBridge siegeReader;
+    private final @Nullable FlagWarBridge flagWarReader;
     private final boolean townyWarActive;
-    private final Logger logger;
+    private final @Nullable Logger logger;
 
     public static WarIntegrations disabled() {
         return DISABLED;
@@ -79,7 +80,7 @@ public final class WarIntegrations {
         return new TownWarState(true, summary, siege != null ? siege.flag() : null);
     }
 
-    private static String formatSummary(SiegeInfo siege, int flagCount) {
+    static String formatSummary(@Nullable SiegeInfo siege, int flagCount) {
         if (siege == null) {
             return flagCount > 0 ? "FlagWar (" + flagCount + ")" : "War";
         }
@@ -102,9 +103,9 @@ public final class WarIntegrations {
 
     public record SiegeInfo(String attacker, String defender, int attackerPoints, int defenderPoints,
                             String status, int sessionsCompleted, int sessionsTotal, String timeRemaining,
-                            SiegeFlag flag) {}
+                            @Nullable SiegeFlag flag) {}
 
-    public record TownWarState(boolean underAttack, String warStatus, SiegeFlag flag) {
+    public record TownWarState(boolean underAttack, String warStatus, @Nullable SiegeFlag flag) {
         public static final TownWarState NONE = new TownWarState(false, "", null);
     }
 }
