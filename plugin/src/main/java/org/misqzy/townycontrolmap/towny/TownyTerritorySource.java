@@ -271,6 +271,10 @@ public final class TownyTerritorySource {
                     }
                 }
                 WarIntegrations.TownWarState warState = warIntegrations.readTownWar(live, activeSieges);
+                if (showOnMap && warState.flag() != null && !plots.isEmpty()) {
+                    var flag = warState.flag();
+                    spawns.add(new Spawn(flag.world(), flag.x(), flag.y(), flag.z(), SpawnType.SIEGE_FLAG));
+                }
                 TownDetails details = showOnMap ? readDetails(live) : TownDetails.EMPTY;
                 collected.add(new TownData(id, live.getName(), mayor, nationName, neutral, ruined,
                         warState.underAttack(), warState.warStatus(), live.getNumResidents(),

@@ -81,7 +81,13 @@ public record TerritorySnapshot(int cellSize, Map<UUID, Town> towns) {
     }
 
     public enum SpawnType {
-        TOWN("town-spawn"), OUTPOST("outpost-spawn"), NATION("nation-spawn");
+        TOWN("town-spawn"),
+        OUTPOST("outpost-spawn"),
+        NATION("nation-spawn"),
+        CAPITAL("capital-spawn"),
+        RUINED("ruined-spawn"),
+        WAR("war-spawn"),
+        SIEGE_FLAG("siege-flag");
 
         private final String key;
 

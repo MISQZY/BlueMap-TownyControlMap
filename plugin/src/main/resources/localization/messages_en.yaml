@@ -28,6 +28,14 @@ points:
     label: 'Outpost #{index} · {town}'
   nation-spawn:
     label: 'Nation · {nation}'
+  capital-spawn:
+    label: 'Capital · {town}'
+  ruined-spawn:
+    label: 'Ruined · {town}'
+  war-spawn:
+    label: 'At war · {town}'
+  siege-flag:
+    label: 'Siege · {town}'
 layers:
   towns:
     name: Towns

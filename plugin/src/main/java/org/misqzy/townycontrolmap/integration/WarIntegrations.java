@@ -9,6 +9,7 @@ import java.util.logging.Level;
 import java.util.logging.Logger;
 
 import com.palmergames.bukkit.towny.object.Town;
+import org.bukkit.Location;
 import org.bukkit.plugin.PluginManager;
 
 public final class WarIntegrations {
@@ -102,21 +103,24 @@ public final class WarIntegrations {
         } else {
             summary = "War";
         }
-        return new TownWarState(true, summary);
+        return new TownWarState(true, summary, siege != null ? siege.flag() : null);
     }
 
-    public record SiegeInfo(String attacker, String defender, int attackerPoints, int defenderPoints,
-                            String status, int sessionsCompleted, int sessionsTotal, String timeRemaining) {}
+    public record SiegeFlag(UUID world, double x, double y, double z) {}
 
-    public record TownWarState(boolean underAttack, String warStatus) {
-        public static final TownWarState NONE = new TownWarState(false, "");
+    public record SiegeInfo(String attacker, String defender, int attackerPoints, int defenderPoints,
+                            String status, int sessionsCompleted, int sessionsTotal, String timeRemaining,
+                            SiegeFlag flag) {}
+
+    public record TownWarState(boolean underAttack, String warStatus, SiegeFlag flag) {
+        public static final TownWarState NONE = new TownWarState(false, "", null);
     }
 
     private record SiegeReader(Method getSieges, Method getTown, Method getStatus, Method isActive,
                                Method getStatusName, Method getAttackerName, Method getDefenderName,
                                Method getAttackerPoints, Method getDefenderPoints,
                                Method getSessionsCompleted, Method getSessionsTotal,
-                               Method getTimeRemaining) {
+                               Method getTimeRemaining, Method getFlagLocation) {
         static SiegeReader open(Logger logger) {
             try {
                 Class<?> controller = Class.forName("com.gmail.goosius.siegewar.SiegeController");
@@ -135,7 +139,8 @@ public final class WarIntegrations {
                         optionalMethod(siege, "getNumBattleSessionsCompleted"),
                         optionalClassMethod("com.gmail.goosius.siegewar.settings.SiegeWarSettings",
                                 "getSiegeDurationBattleSessions"),
-                        optionalMethod(siege, "getFormattedBattleTimeRemaining"));
+                        optionalMethod(siege, "getFormattedBattleTimeRemaining"),
+                        optionalMethod(siege, "getFlagLocation"));
             } catch (ReflectiveOperationException exception) {
                 logger.log(Level.WARNING, "Could not bind SiegeWar API", exception);
                 return null;
@@ -185,11 +190,23 @@ public final class WarIntegrations {
                             && getSessionsCompleted.invoke(item) instanceof Number n ? n.intValue() : 0;
                     String timeRemaining = getTimeRemaining != null
                             ? String.valueOf(getTimeRemaining.invoke(item)) : "";
+                    SiegeFlag flag = readFlagLocation(item);
                     active.put(town.getUUID(), new SiegeInfo(attacker, defender, attackerPoints, defenderPoints,
-                            statusName, sessionsCompleted, sessionsTotal, timeRemaining));
+                            statusName, sessionsCompleted, sessionsTotal, timeRemaining, flag));
                 }
             }
             return active;
+        }
+
+        private SiegeFlag readFlagLocation(Object item) throws ReflectiveOperationException {
+            if (getFlagLocation == null) {
+                return null;
+            }
+            Object locObj = getFlagLocation.invoke(item);
+            if (locObj instanceof Location loc && loc.isWorldLoaded() && loc.getWorld() != null) {
+                return new SiegeFlag(loc.getWorld().getUID(), loc.getX(), loc.getY(), loc.getZ());
+            }
+            return null;
         }
     }
 

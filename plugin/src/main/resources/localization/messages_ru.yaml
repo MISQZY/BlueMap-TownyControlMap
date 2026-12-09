@@ -28,6 +28,14 @@ points:
     label: 'Аванпост #{index} · {town}'
   nation-spawn:
     label: 'Нация · {nation}'
+  capital-spawn:
+    label: 'Столица · {town}'
+  ruined-spawn:
+    label: 'Руины · {town}'
+  war-spawn:
+    label: 'Война · {town}'
+  siege-flag:
+    label: 'Осада · {town}'
 layers:
   towns:
     name: Города

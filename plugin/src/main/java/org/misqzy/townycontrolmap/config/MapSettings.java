@@ -201,6 +201,9 @@ public record MapSettings(int refreshTicks, int fullRescanTicks, int snapshotEnt
         for (SpawnType type : SpawnType.values()) {
             String layer = type == SpawnType.NATION ? TerritoryLayer.NATIONS.key() : TerritoryLayer.TOWNS.key();
             String path = "basic." + layer + ".points." + type.key();
+            if (!config.contains(path + ".icon")) {
+                continue;
+            }
             String icon = string(config, path + ".icon").strip();
             if (icon.isEmpty()) {
                 continue;

@@ -400,4 +400,45 @@ class BlueMapRendererTest {
         assertEquals("Outpost #2 · Town",
                 assertInstanceOf(POIMarker.class, markers.get(townId + ".outpost-spawn.2")).getLabel());
     }
+
+    @Test
+    void selectsSpecialTownSpawnIconsByPriorityAndRendersSiegeFlag() {
+        UUID world = UUID.randomUUID();
+        UUID capitalId = UUID.randomUUID();
+        UUID warId = UUID.randomUUID();
+        UUID ruinedId = UUID.randomUUID();
+        var style = new LayerStyle("Towns", false, 10, 10, HeightMode.FIXED, 64, 0, false,
+                new LayerColor(0x287EAF, 1), 2, new LayerColor(0x287EAF, 0.2f), "{town}", "", Map.of(), ColorSource.FIXED);
+        var renderer = new BlueMapRenderer(new MapSettings(100, 1200, 512, 2, 10, Map.of(), Map.of(TerritoryLayer.TOWNS, style),
+                true, Map.of(), new IntegrationSettings(false, false, List.of()), Map.of(), Map.of(),
+                Map.of(
+                        SpawnType.TOWN, new PointStyle("town.png", 8, 8, "Town · {town}", Map.of()),
+                        SpawnType.CAPITAL, new PointStyle("capital.png", 8, 8, "Capital · {town}", Map.of()),
+                        SpawnType.WAR, new PointStyle("war.png", 8, 8, "War · {town}", Map.of()),
+                        SpawnType.RUINED, new PointStyle("ruined.png", 8, 8, "Ruined · {town}", Map.of()),
+                        SpawnType.SIEGE_FLAG, new PointStyle("flag.png", 8, 8, "Siege · {town}", Map.of())
+                ), Map.of()));
+        var capitalDetails = new TerritorySnapshot.TownDetails("", "", "", "", List.of(), List.of(),
+                true, false, false, false, false, false, false);
+        var capital = new Town(capitalId, "Cap", "Mayor", 1, List.of(),
+                Set.of(new Plot(world, new Cell(0, 0), "default", null)),
+                List.of(new Spawn(world, 1, 64, 1, SpawnType.TOWN)), null, null, null,
+                false, false, false, "", capitalDetails);
+        var underSiege = new Town(warId, "Sieged", "Mayor", 1, List.of(),
+                Set.of(new Plot(world, new Cell(2, 0), "default", null)),
+                List.of(new Spawn(world, 33, 64, 1, SpawnType.TOWN),
+                        new Spawn(world, 40, 65, 5, SpawnType.SIEGE_FLAG)),
+                null, null, null, false, false, true, "Siege: A vs B", capitalDetails);
+        var ruined = new Town(ruinedId, "Old", "Mayor", 1, List.of(),
+                Set.of(new Plot(world, new Cell(4, 0), "default", null)),
+                List.of(new Spawn(world, 65, 64, 1, SpawnType.TOWN)),
+                null, null, null, false, true, true, "War", capitalDetails);
+
+        var markers = renderer.render(new TerritorySnapshot(16, Map.of(capitalId, capital, warId, underSiege, ruinedId, ruined)))
+                .get(world).get(TerritoryLayer.TOWNS).getMarkers();
+        assertEquals("capital.png", assertInstanceOf(POIMarker.class, markers.get(capitalId + ".capital-spawn.0")).getIconAddress());
+        assertEquals("war.png", assertInstanceOf(POIMarker.class, markers.get(warId + ".war-spawn.0")).getIconAddress());
+        assertEquals("flag.png", assertInstanceOf(POIMarker.class, markers.get(warId + ".siege-flag.1")).getIconAddress());
+        assertEquals("ruined.png", assertInstanceOf(POIMarker.class, markers.get(ruinedId + ".ruined-spawn.0")).getIconAddress());
+    }
 }

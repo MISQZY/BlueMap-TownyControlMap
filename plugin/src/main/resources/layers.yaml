@@ -39,6 +39,22 @@ basic:
         icon: towny-control-map/outpost-spawn.png
         anchor-x: 16
         anchor-y: 29
+      capital-spawn:
+        icon: ''
+        anchor-x: 16
+        anchor-y: 29
+      ruined-spawn:
+        icon: ''
+        anchor-x: 16
+        anchor-y: 29
+      war-spawn:
+        icon: ''
+        anchor-x: 16
+        anchor-y: 29
+      siege-flag:
+        icon: ''
+        anchor-x: 16
+        anchor-y: 29
 
   nations:
     description:

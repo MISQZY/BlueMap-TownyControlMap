@@ -227,16 +227,17 @@ public final class BlueMapRenderer {
             int outpostIndex = 0;
             for (Spawn spawn : area.spawns()) {
                 int pointIndex = spawn.type() == SpawnType.OUTPOST ? ++outpostIndex : 1;
-                addSpawnPoint(markers, area.id(), spawn, spawnIndex++, pointIndex, values);
+                addSpawnPoint(markers, area, spawn, spawnIndex++, pointIndex, values);
             }
         } else if (area.nationSpawn() != null) {
-            addSpawnPoint(markers, area.id(), area.nationSpawn(), 0, 1, values);
+            addSpawnPoint(markers, area, area.nationSpawn(), 0, 1, values);
         }
     }
 
-    private void addSpawnPoint(Map<String, Marker> markers, String id, Spawn spawn, int index, int pointIndex,
+    private void addSpawnPoint(Map<String, Marker> markers, Area area, Spawn spawn, int index, int pointIndex,
                                Map<String, String> values) {
-        var style = settings.spawnPoints().get(spawn.type());
+        SpawnType effectiveType = effectiveSpawnType(area, spawn.type());
+        var style = settings.spawnPoints().get(effectiveType);
         if (style == null) {
             return;
         }
@@ -248,7 +249,23 @@ public final class BlueMapRenderer {
                 .label(expand(style.label(), pointValues, false))
                 .detail(detail(style.label(), style.translations(), pointValues, ""))
                 .build();
-        markers.put(id + "." + spawn.type().key() + "." + index, marker);
+        markers.put(area.id() + "." + effectiveType.key() + "." + index, marker);
+    }
+
+    private SpawnType effectiveSpawnType(Area area, SpawnType type) {
+        if (type != SpawnType.TOWN) {
+            return type;
+        }
+        if (area.ruined() && settings.spawnPoints().containsKey(SpawnType.RUINED)) {
+            return SpawnType.RUINED;
+        }
+        if (!area.warStatus().isEmpty() && settings.spawnPoints().containsKey(SpawnType.WAR)) {
+            return SpawnType.WAR;
+        }
+        if (area.details().capital() && settings.spawnPoints().containsKey(SpawnType.CAPITAL)) {
+            return SpawnType.CAPITAL;
+        }
+        return SpawnType.TOWN;
     }
 
     private String detail(String template, Map<String, String> translations, Map<String, String> values, String rawType) {
