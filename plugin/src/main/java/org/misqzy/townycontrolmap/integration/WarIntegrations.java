@@ -12,14 +12,16 @@ import com.palmergames.bukkit.towny.object.Town;
 import org.bukkit.plugin.PluginManager;
 
 public final class WarIntegrations {
-    private static final WarIntegrations DISABLED = new WarIntegrations(null, null, null);
+    private static final WarIntegrations DISABLED = new WarIntegrations(null, null, false, null);
     private final SiegeReader siegeReader;
     private final FlagWarReader flagWarReader;
+    private final boolean townyWarActive;
     private final Logger logger;
 
-    private WarIntegrations(SiegeReader siegeReader, FlagWarReader flagWarReader, Logger logger) {
+    private WarIntegrations(SiegeReader siegeReader, FlagWarReader flagWarReader, boolean townyWarActive, Logger logger) {
         this.siegeReader = siegeReader;
         this.flagWarReader = flagWarReader;
+        this.townyWarActive = townyWarActive;
         this.logger = logger;
     }
 
@@ -31,14 +33,15 @@ public final class WarIntegrations {
                                          Logger logger) {
         SiegeReader siege = siegeWarEnabled && plugins.isPluginEnabled("SiegeWar") ? SiegeReader.open(logger) : null;
         FlagWarReader flagWar = townyWarEnabled && plugins.isPluginEnabled("FlagWar") ? FlagWarReader.open(logger) : null;
-        if (siege == null && flagWar == null) {
+        boolean eventWar = townyWarEnabled && plugins.isPluginEnabled("EventWar");
+        if (siege == null && flagWar == null && !eventWar) {
             return DISABLED;
         }
-        return new WarIntegrations(siege, flagWar, logger);
+        return new WarIntegrations(siege, flagWar, eventWar, logger);
     }
 
     public boolean isEnabled() {
-        return siegeReader != null || flagWarReader != null;
+        return siegeReader != null || flagWarReader != null || townyWarActive;
     }
 
     public boolean hasActiveFlags() {
@@ -75,7 +78,8 @@ public final class WarIntegrations {
                 logger.log(Level.WARNING, "Could not read FlagWar state for town " + town.getName(), exception);
             }
         }
-        if (siege == null && flagCount == 0) {
+        boolean activeWar = siege == null && flagCount == 0 && townyWarActive && town.hasActiveWar();
+        if (siege == null && flagCount == 0 && !activeWar) {
             return TownWarState.NONE;
         }
         String summary;
@@ -93,8 +97,10 @@ public final class WarIntegrations {
                 details.append(" · ").append(siege.timeRemaining());
             }
             summary = details.toString();
-        } else {
+        } else if (flagCount > 0) {
             summary = "FlagWar (" + flagCount + ")";
+        } else {
+            summary = "War";
         }
         return new TownWarState(true, summary);
     }
