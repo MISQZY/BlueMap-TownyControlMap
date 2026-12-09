@@ -49,7 +49,50 @@
 }
 
 .towny-control-map-layer-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5em;
     margin: 0.85em 0 0.35em;
     color: var(--theme-fg-light);
     font-weight: 600;
+}
+
+.towny-control-map-group-toggle {
+    appearance: none;
+    padding: 0.1em 0.45em;
+    border: 1px solid var(--theme-fg);
+    border-radius: 3px;
+    background: transparent;
+    color: var(--theme-fg);
+    font: inherit;
+    font-size: 0.8em;
+    cursor: pointer;
+}
+
+.towny-control-map-group-toggle[aria-pressed="true"] {
+    border-color: var(--theme-fg-light);
+    color: var(--theme-fg-light);
+}
+
+.towny-control-map-group-toggle:hover {
+    background: var(--theme-bg-hover);
+}
+
+.towny-control-map-search {
+    box-sizing: border-box;
+    width: 100%;
+    margin: 0.4em 0 0.2em;
+    padding: 0.3em 0.5em;
+    border: 1px solid var(--theme-fg);
+    border-radius: 3px;
+    background: var(--theme-bg);
+    color: var(--theme-fg-light);
+    font: inherit;
+    font-size: 0.9em;
+}
+
+.towny-control-map-search::placeholder {
+    color: var(--theme-fg);
+    opacity: 0.75;
 }

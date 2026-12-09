@@ -13,6 +13,8 @@
     let appliedPointLocales = new WeakMap();
     let previousVisibility = loadVisibility();
     let button = null;
+    let searchInput = null;
+    let filterQuery = "";
 
     function loadVisibility() {
         try {
@@ -162,7 +164,8 @@
             const prefix = "toolbar." + action + ".";
             updateButton(managed, translated(prefix, locale) || labels.get(prefix + "en"));
         }
-        updateGroupHeadings(locale);
+        updateGroupHeadings(locale, sets);
+        updateMarkerFilter(locale);
     }
 
     function orderShape(marker, order) {
@@ -199,7 +202,20 @@
         appliedPointLocales.set(marker, locale);
     }
 
-    function updateGroupHeadings(locale) {
+    function toggleGroup(group) {
+        const sets = markerSets();
+        const groupSets = managedSets(sets).filter(([id]) => labels.get("group-of." + id) === group);
+        if (!groupSets.length) {
+            return;
+        }
+        const anyVisible = groupSets.some(([, set]) => set.visible);
+        for (const [, set] of groupSets) {
+            set.visible = !anyVisible;
+        }
+        updateControls();
+    }
+
+    function updateGroupHeadings(locale, sets) {
         const firstItems = new Map();
         for (const item of document.querySelectorAll(".side-menu .marker-set[title]")) {
             const group = labels.get("group-of." + item.title);
@@ -218,16 +234,72 @@
                 heading.className = "towny-control-map-layer-heading";
                 heading.setAttribute("role", "heading");
                 heading.setAttribute("aria-level", "3");
+                const title = document.createElement("span");
+                const toggle = document.createElement("button");
+                toggle.type = "button";
+                toggle.className = "towny-control-map-group-toggle";
+                toggle.addEventListener("click", () => toggleGroup(group));
+                heading.append(title, toggle);
                 groupHeadings.set(group, heading);
             }
             const heading = groupHeadings.get(group);
+            const title = heading.firstElementChild;
+            const toggle = heading.lastElementChild;
             const prefix = "group." + group + ".";
             const label = translated(prefix, locale) || labels.get(prefix + "en") || group;
-            if (heading.textContent !== label) {
-                heading.textContent = label;
+            if (title.textContent !== label) {
+                title.textContent = label;
+            }
+            const groupSets = managedSets(sets).filter(([id]) => labels.get("group-of." + id) === group);
+            const anyVisible = groupSets.some(([, set]) => set.visible);
+            const pressed = String(anyVisible);
+            if (toggle.getAttribute("aria-pressed") !== pressed) {
+                toggle.setAttribute("aria-pressed", pressed);
+                toggle.textContent = anyVisible ? "●" : "○";
             }
             if (item.previousElementSibling !== heading) {
                 item.before(heading);
+            }
+        }
+    }
+
+    function updateMarkerFilter(locale) {
+        const firstMarker = document.querySelector(".side-menu .marker");
+        const firstHeading = document.querySelector(".side-menu .towny-control-map-layer-heading");
+        const anchor = firstMarker || firstHeading;
+        if (!anchor) {
+            if (searchInput) {
+                searchInput.remove();
+            }
+            return;
+        }
+        if (!searchInput) {
+            searchInput = document.createElement("input");
+            searchInput.type = "search";
+            searchInput.className = "towny-control-map-search";
+            searchInput.addEventListener("input", () => {
+                filterQuery = searchInput.value.trim().toLowerCase();
+                applyMarkerFilter();
+            });
+        }
+        const placeholder = locale.startsWith("ru") ? "Поиск маркеров…" : "Filter markers…";
+        if (searchInput.placeholder !== placeholder) {
+            searchInput.placeholder = placeholder;
+            searchInput.setAttribute("aria-label", placeholder);
+        }
+        if (firstMarker && firstMarker.previousElementSibling !== searchInput && !firstMarker.previousElementSibling?.classList?.contains("marker")) {
+            firstMarker.before(searchInput);
+        } else if (!firstMarker && firstHeading && firstHeading.previousElementSibling !== searchInput) {
+            firstHeading.before(searchInput);
+        }
+        applyMarkerFilter();
+    }
+
+    function applyMarkerFilter() {
+        for (const item of document.querySelectorAll(".side-menu .marker")) {
+            const hidden = Boolean(filterQuery) && !item.textContent.toLowerCase().includes(filterQuery);
+            if (item.hidden !== hidden) {
+                item.hidden = hidden;
             }
         }
     }
