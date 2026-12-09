@@ -1,4 +1,4 @@
-# Popups accept HTML. Fields: {town}, {nation}, {mayor}, {king}, {owner}, {type}, {plot-count}, {resident-count}, {residents}.
+# Popups accept HTML. Fields: {town}, {nation}, {mayor}, {king}, {owner}, {type}, {price}, {plot-count}, {resident-count}, {residents}, {bank}, {tax}, {founded}, {board}, {assistants}, {trusted}, {capital}, {pvp}, {mobs}, {explosion}, {fire}, {public}, {upkeep}, {war-status}, {enemies}, {enemy-count}, {neutral}, {ruined}.
 groups:
   basic: Basic
   custom: Custom

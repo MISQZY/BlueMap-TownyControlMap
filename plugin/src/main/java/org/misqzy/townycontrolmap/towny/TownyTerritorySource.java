@@ -18,9 +18,12 @@ import java.util.regex.Pattern;
 
 import com.palmergames.bukkit.towny.Towny;
 import com.palmergames.bukkit.towny.TownyAPI;
+import com.palmergames.bukkit.towny.TownyEconomyHandler;
+import com.palmergames.bukkit.towny.TownyFormatter;
 import com.palmergames.bukkit.towny.TownySettings;
 import com.palmergames.bukkit.towny.object.Resident;
 import com.palmergames.bukkit.towny.object.TownBlock;
+import com.palmergames.bukkit.towny.object.TownyObject;
 import com.palmergames.bukkit.towny.object.TownyWorld;
 import org.bukkit.Location;
 import org.bukkit.World;
@@ -32,6 +35,7 @@ import org.misqzy.townycontrolmap.core.TerritorySnapshot.Plot;
 import org.misqzy.townycontrolmap.core.TerritorySnapshot.Spawn;
 import org.misqzy.townycontrolmap.core.TerritorySnapshot.SpawnType;
 import org.misqzy.townycontrolmap.core.TerritorySnapshot.Town;
+import org.misqzy.townycontrolmap.core.TerritorySnapshot.TownDetails;
 import org.misqzy.townycontrolmap.integration.WarIntegrations;
 
 public final class TownyTerritorySource {
@@ -267,17 +271,48 @@ public final class TownyTerritorySource {
                     }
                 }
                 WarIntegrations.TownWarState warState = warIntegrations.readTownWar(live, activeSieges);
+                TownDetails details = showOnMap ? readDetails(live) : TownDetails.EMPTY;
                 collected.add(new TownData(id, live.getName(), mayor, nationName, neutral, ruined,
                         warState.underAttack(), warState.warStatus(), live.getNumResidents(),
-                        live.getNumTownBlocks(), names, residentIds, plots, spawns, color, nation, nationalColor));
+                        live.getNumTownBlocks(), names, residentIds, plots, spawns, color, nation, nationalColor,
+                        details));
             }
         }
+    }
+
+    private static TownDetails readDetails(com.palmergames.bukkit.towny.object.Town live) {
+        String bank = "";
+        String tax = "";
+        if (TownySettings.isUsingEconomy() && TownyEconomyHandler.isActive()) {
+            tax = live.isTaxPercentage()
+                    ? live.getTaxes() + "%"
+                    : TownyEconomyHandler.getFormattedBalance(live.getTaxes());
+            var account = live.getAccount();
+            if (account != null) {
+                bank = TownyEconomyHandler.getFormattedBalance(account.getCachedBalance());
+            }
+        }
+        String founded = live.getRegistered() != 0
+                ? TownyFormatter.registeredFormat.format(live.getRegistered())
+                : "";
+        String board = live.getBoard() == null ? "" : live.getBoard();
+        List<String> assistants = live.getRank("assistant").stream()
+                .map(TownyObject::getName)
+                .sorted()
+                .toList();
+        List<String> trusted = live.getTrustedResidents().stream()
+                .map(TownyObject::getName)
+                .sorted()
+                .toList();
+        return new TownDetails(bank, tax, founded, board, assistants, trusted, live.isCapital(),
+                live.isPVP(), live.hasMobs(), live.isExplosion(), live.isFire(), live.isPublic(), live.hasUpkeep());
     }
 
     private record TownData(UUID id, String name, String mayor, String nationName, boolean neutral, boolean ruined,
                             boolean underAttack, String warStatus, int residentCount, int claimedPlots,
                             List<String> residentNames, List<UUID> residentIds,
-                            List<Plot> plots, List<Spawn> spawns, Integer color, Nation nation, Integer nationColor) {}
+                            List<Plot> plots, List<Spawn> spawns, Integer color, Nation nation, Integer nationColor,
+                            TownDetails details) {}
 
     public static final class Captured {
         private final int cellSize;
@@ -354,7 +389,7 @@ public final class TownyTerritorySource {
                 }
                 territory = new Town(town.id(), townNameFormatter.apply(town.name()), town.mayor(), town.residentCount(),
                         names, Set.copyOf(town.plots()), town.spawns(), town.color(), nation, town.nationColor(),
-                        town.neutral(), town.ruined(), town.underAttack(), town.warStatus());
+                        town.neutral(), town.ruined(), town.underAttack(), town.warStatus(), town.details());
                 if (town.underAttack()) {
                     underAttackTowns.add(town.id());
                 }
@@ -417,7 +452,7 @@ public final class TownyTerritorySource {
                 ? current.mapColor() : town.nationMapColor();
         return new Town(town.id(), town.name(), town.mayor(), town.residentCount(), town.residents(), town.plots(),
                 town.spawns(), town.mapColor(), current, effectiveColor, town.neutral(), town.ruined(),
-                town.underAttack(), town.warStatus());
+                town.underAttack(), town.warStatus(), town.details());
     }
 
     private static Integer mapColor(String value) {

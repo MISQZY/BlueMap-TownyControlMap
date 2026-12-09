@@ -352,4 +352,28 @@ class BlueMapRendererTest {
         assertEquals("<b>Capital</b><br>Nation: Empire<br>War: Siege: 10:5<br>Mayor: Bob",
                 assertInstanceOf(ShapeMarker.class, markers.get(withNationId + ".0")).getDetail());
     }
+
+    @Test
+    void rendersTownMetadataAndEconomyPlaceholdersInPopups() {
+        UUID world = UUID.randomUUID();
+        UUID townId = UUID.randomUUID();
+        var style = new LayerStyle("Towns", false, 10, 10, HeightMode.FIXED, 64, 0, false,
+                new LayerColor(0x287EAF, 1), 2, new LayerColor(0x287EAF, 0.2f), "{town}",
+                "Bank: {bank}<br>Tax: {tax}<br>Founded: {founded}<br>Board: {board}<br>Assistants: {assistants}"
+                        + "<br>Trusted: {trusted}{{#capital}}<br>Capital{{/capital}}{{#pvp}}<br>PvP{{/pvp}}",
+                Map.of(), ColorSource.FIXED);
+        var renderer = new BlueMapRenderer(new MapSettings(100, 1200, 512, 2, 10, Map.of(), Map.of(TerritoryLayer.TOWNS, style),
+                true, Map.of(), new IntegrationSettings(false, false, List.of()), Map.of(), Map.of(), Map.of(), Map.of()));
+        var details = new TerritorySnapshot.TownDetails("$100", "5%", "2026-01-01", "Welcome!",
+                List.of("Anna"), List.of("Dan"), true, true, false, false, false, true, true);
+        var town = new Town(townId, "Metro", "Alex", 1, List.of("Alex"),
+                Set.of(new Plot(world, new Cell(0, 0), "default", null)), List.of(), null, null, null,
+                false, false, false, "", details);
+
+        var marker = assertInstanceOf(ShapeMarker.class,
+                renderer.render(new TerritorySnapshot(16, Map.of(townId, town)))
+                        .get(world).get(TerritoryLayer.TOWNS).getMarkers().get(townId + ".0"));
+        assertEquals("Bank: $100<br>Tax: 5%<br>Founded: 2026-01-01<br>Board: Welcome!<br>Assistants: Anna"
+                + "<br>Trusted: Dan<br>Capital<br>PvP", marker.getDetail());
+    }
 }

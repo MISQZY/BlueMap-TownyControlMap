@@ -15,7 +15,8 @@ public record TerritorySnapshot(int cellSize, Map<UUID, Town> towns) {
 
     public record Town(UUID id, String name, String mayor, int residentCount, List<String> residents, Set<Plot> plots,
                        List<Spawn> spawns, Integer mapColor, Nation nation, Integer nationMapColor,
-                       boolean neutral, boolean ruined, boolean underAttack, String warStatus) {
+                       boolean neutral, boolean ruined, boolean underAttack, String warStatus,
+                       TownDetails details) {
         public Town {
             mayor = mayor == null ? "" : mayor;
             warStatus = warStatus == null ? "" : warStatus;
@@ -23,6 +24,14 @@ public record TerritorySnapshot(int cellSize, Map<UUID, Town> towns) {
             residentCount = Math.max(residentCount, residents.size());
             plots = Set.copyOf(plots);
             spawns = List.copyOf(spawns);
+            details = details == null ? TownDetails.EMPTY : details;
+        }
+
+        public Town(UUID id, String name, String mayor, int residentCount, List<String> residents, Set<Plot> plots,
+                    List<Spawn> spawns, Integer mapColor, Nation nation, Integer nationMapColor,
+                    boolean neutral, boolean ruined, boolean underAttack, String warStatus) {
+            this(id, name, mayor, residentCount, residents, plots, spawns, mapColor, nation, nationMapColor,
+                    neutral, ruined, underAttack, warStatus, TownDetails.EMPTY);
         }
 
         public Town(UUID id, String name, String mayor, List<String> residents, Set<Plot> plots, List<Spawn> spawns,
@@ -104,6 +113,23 @@ public record TerritorySnapshot(int cellSize, Map<UUID, Town> towns) {
 
         public boolean forSale() {
             return price >= 0.0;
+        }
+    }
+
+    public record TownDetails(String bank, String tax, String founded, String board,
+                              List<String> assistants, List<String> trusted,
+                              boolean capital, boolean pvp, boolean mobs,
+                              boolean explosion, boolean fire, boolean isPublic, boolean upkeep) {
+        public static final TownDetails EMPTY = new TownDetails("", "", "", "", List.of(), List.of(),
+                false, false, false, false, false, false, false);
+
+        public TownDetails {
+            bank = bank == null ? "" : bank;
+            tax = tax == null ? "" : tax;
+            founded = founded == null ? "" : founded;
+            board = board == null ? "" : board;
+            assistants = List.copyOf(assistants);
+            trusted = List.copyOf(trusted);
         }
     }
 

@@ -143,6 +143,7 @@ public final class BlueMapRenderer {
         }
         String rawType = area.type();
         String displayType = rawType.isEmpty() ? "" : settings.plotTypeLabels().getOrDefault(rawType, rawType);
+        var details = area.details();
         Map<String, String> values = Map.ofEntries(
                 Map.entry("town", area.town()),
                 Map.entry("nation", area.nation()),
@@ -158,7 +159,20 @@ public final class BlueMapRenderer {
                 Map.entry("ruined", Boolean.toString(area.ruined())),
                 Map.entry("plot-count", Integer.toString(area.plotCount())),
                 Map.entry("resident-count", Integer.toString(area.residentCount())),
-                Map.entry("residents", residentList)
+                Map.entry("residents", residentList),
+                Map.entry("bank", details.bank()),
+                Map.entry("tax", details.tax()),
+                Map.entry("founded", details.founded()),
+                Map.entry("board", details.board()),
+                Map.entry("assistants", String.join(", ", details.assistants())),
+                Map.entry("trusted", String.join(", ", details.trusted())),
+                Map.entry("capital", Boolean.toString(details.capital())),
+                Map.entry("pvp", Boolean.toString(details.pvp())),
+                Map.entry("mobs", Boolean.toString(details.mobs())),
+                Map.entry("explosion", Boolean.toString(details.explosion())),
+                Map.entry("fire", Boolean.toString(details.fire())),
+                Map.entry("public", Boolean.toString(details.isPublic())),
+                Map.entry("upkeep", Boolean.toString(details.upkeep()))
         );
         String label = expand(style.label(), values, false);
         String detail = detail(style.popup(), style.popupTranslations(), style.label(), style.labelTranslations(),

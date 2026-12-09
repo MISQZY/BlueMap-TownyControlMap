@@ -15,6 +15,7 @@ import org.misqzy.townycontrolmap.core.TerritorySnapshot.Nation;
 import org.misqzy.townycontrolmap.core.TerritorySnapshot.Plot;
 import org.misqzy.townycontrolmap.core.TerritorySnapshot.Spawn;
 import org.misqzy.townycontrolmap.core.TerritorySnapshot.Town;
+import org.misqzy.townycontrolmap.core.TerritorySnapshot.TownDetails;
 
 public final class TerritoryProjection {
     private final Set<TerritoryLayer> layers;
@@ -145,7 +146,8 @@ public final class TerritoryProjection {
             areas.add(new Area(key.world(), key.layer(), id, town.name(), nation, town.mayor(), king,
                     cells.size(), town.residentCount(), town.residents(), group.owner(), group.type(), group.price(),
                     neutral, town.ruined(), town.warStatus(), enemies, footprints,
-                    spawnsByWorld.getOrDefault(key.world(), List.of()), town.mapColor(), town.nationMapColor(), null));
+                    spawnsByWorld.getOrDefault(key.world(), List.of()), town.mapColor(), town.nationMapColor(),
+                    null, town.details()));
         });
         return new ProjectedTown(cellSize, town, List.copyOf(areas), Map.copyOf(geometries));
     }
@@ -202,7 +204,7 @@ public final class TerritoryProjection {
                         key.nation().name(), "", key.nation().king(), territory.cells.size(), 0, List.of(), "", "", -1.0,
                         key.nation().neutral(), false, "", key.nation().enemies(),
                         PlotGeometry.merge(territory.cells, snapshot.cellSize()),
-                        List.copyOf(territory.spawns), null, key.nation().mapColor(), spawnInWorld);
+                        List.copyOf(territory.spawns), null, key.nation().mapColor(), spawnInWorld, TownDetails.EMPTY);
                 cached = new ProjectedNation(snapshot.cellSize(), Set.copyOf(territory.cells),
                         Set.copyOf(territory.spawns), area);
             }
@@ -217,7 +219,7 @@ public final class TerritoryProjection {
                        String king, int plotCount, int residentCount, List<String> residents, String owner, String type,
                        double price, boolean neutral, boolean ruined, String warStatus, List<String> enemies,
                        List<Footprint> footprints, List<Spawn> spawns, Integer townColor, Integer nationColor,
-                       Spawn nationSpawn) {
+                       Spawn nationSpawn, TownDetails details) {
         public Area {
             mayor = mayor == null ? "" : mayor;
             king = king == null ? "" : king;
@@ -226,6 +228,17 @@ public final class TerritoryProjection {
             residentCount = Math.max(residentCount, residents.size());
             enemies = List.copyOf(enemies);
             spawns = List.copyOf(spawns);
+            details = details == null ? TownDetails.EMPTY : details;
+        }
+
+        public Area(UUID world, TerritoryLayer layer, String id, String town, String nation, String mayor,
+                    String king, int plotCount, int residentCount, List<String> residents, String owner, String type,
+                    double price, boolean neutral, boolean ruined, String warStatus, List<String> enemies,
+                    List<Footprint> footprints, List<Spawn> spawns, Integer townColor, Integer nationColor,
+                    Spawn nationSpawn) {
+            this(world, layer, id, town, nation, mayor, king, plotCount, residentCount, residents, owner, type,
+                    price, neutral, ruined, warStatus, enemies, footprints, spawns, townColor, nationColor,
+                    nationSpawn, TownDetails.EMPTY);
         }
 
         public Area(UUID world, TerritoryLayer layer, String id, String town, String nation, String mayor,
