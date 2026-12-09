@@ -39,6 +39,7 @@ import com.palmergames.bukkit.towny.event.town.TownRuinedEvent;
 import com.palmergames.bukkit.towny.event.town.TownSetOutpostSpawnEvent;
 import com.palmergames.bukkit.towny.event.town.TownSetSpawnEvent;
 import com.palmergames.bukkit.towny.event.town.TownUnclaimEvent;
+import com.palmergames.bukkit.towny.event.town.toggle.TownToggleNeutralEvent;
 import com.palmergames.bukkit.towny.object.Town;
 import org.bukkit.event.Event;
 import org.bukkit.event.EventHandler;
@@ -145,6 +146,11 @@ public final class TownyChanges implements Listener {
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onNationToggleNeutral(NationToggleNeutralEvent event) {
         record(event, () -> event.getNation().getUUID(), true);
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onTownToggleNeutral(TownToggleNeutralEvent event) {
+        town(event, event::getTown);
     }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
