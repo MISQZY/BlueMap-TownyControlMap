@@ -1,6 +1,5 @@
 package org.misqzy.townycontrolmap.towny;
 
-import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -9,23 +8,20 @@ import java.util.Iterator;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-import java.util.Optional;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.function.UnaryOperator;
-import java.util.regex.Pattern;
 
 import com.palmergames.bukkit.towny.Towny;
 import com.palmergames.bukkit.towny.TownyAPI;
-import com.palmergames.bukkit.towny.TownyEconomyHandler;
-import com.palmergames.bukkit.towny.TownyFormatter;
 import com.palmergames.bukkit.towny.TownySettings;
 import com.palmergames.bukkit.towny.object.Resident;
 import com.palmergames.bukkit.towny.object.TownBlock;
-import com.palmergames.bukkit.towny.object.TownyObject;
 import com.palmergames.bukkit.towny.object.TownyWorld;
-import org.bukkit.Location;
+import lombok.Getter;
+import lombok.experimental.Accessors;
 import org.bukkit.World;
 import org.misqzy.townycontrolmap.core.TerritorySnapshot;
 import org.misqzy.townycontrolmap.core.TerritorySnapshot.Cell;
@@ -39,7 +35,6 @@ import org.misqzy.townycontrolmap.core.TerritorySnapshot.TownDetails;
 import org.misqzy.townycontrolmap.integration.WarIntegrations;
 
 public final class TownyTerritorySource {
-    private static final Pattern MAP_COLOR = Pattern.compile("#?[0-9a-fA-F]{6}");
     private final TownPlaceholderData placeholders;
     private final UnaryOperator<String> townNameFormatter;
     private final Set<String> ignoredWorlds;
@@ -233,7 +228,7 @@ public final class TownyTerritorySource {
                 var world = worlds.computeIfAbsent(block.getWorld(), Capture.this::worldId);
                 if (world.isPresent()) {
                     Resident resident = block.getResidentOrNull();
-                    Owner owner = resident == null ? null : owners.computeIfAbsent(resident, TownyTerritorySource::owner);
+                    Owner owner = resident == null ? null : owners.computeIfAbsent(resident, TownSnapshotFactory::createOwner);
                     String type = typeNames.computeIfAbsent(block.getType().getName(), key -> key.toLowerCase(Locale.ROOT));
                     double price = block.isForSale() ? Math.max(0.0, block.getPlotPrice()) : -1.0;
                     plots.add(new Plot(world.get(), new Cell(block.getX(), block.getZ()), type, owner, price));
@@ -255,19 +250,13 @@ public final class TownyTerritorySource {
                 var liveNation = live.getNationOrNull();
                 String nationName = liveNation == null ? "" : liveNation.getName();
                 if (!plots.isEmpty() && (minTownBlocks <= 0 || plots.size() >= minTownBlocks)) {
-                    addSpawn(spawns, live.getSpawnOrNull(), SpawnType.TOWN);
-                    live.getAllOutpostSpawns().forEach(location -> addSpawn(spawns, location, SpawnType.OUTPOST));
-                    color = mapColor(live.getMapColorHexCode());
+                    TownSnapshotFactory.addSpawn(spawns, live.getSpawnOrNull(), SpawnType.TOWN);
+                    live.getAllOutpostSpawns().forEach(location -> TownSnapshotFactory.addSpawn(spawns, location, SpawnType.OUTPOST));
+                    color = TownSnapshotFactory.mapColor(live.getMapColorHexCode());
                     if (liveNation != null) {
-                        nation = nations.computeIfAbsent(liveNation.getUUID(), key -> {
-                            String king = liveNation.hasKing() ? liveNation.getKing().getName() : "";
-                            boolean nationNeutral = liveNation.isNeutral();
-                            List<String> enemies = liveNation.getEnemies().stream()
-                                    .map(com.palmergames.bukkit.towny.object.Nation::getName).toList();
-                            return new Nation(key, nationName, king, mapColor(liveNation.getMapColorHexCode()),
-                                    spawn(liveNation.getSpawnOrNull(), SpawnType.NATION), nationNeutral, enemies);
-                        });
-                        nationalColor = mapColor(live.getNationMapColorHexCode());
+                        nation = nations.computeIfAbsent(liveNation.getUUID(),
+                                key -> TownSnapshotFactory.createNation(liveNation));
+                        nationalColor = TownSnapshotFactory.mapColor(live.getNationMapColorHexCode());
                     }
                 }
                 WarIntegrations.TownWarState warState = warIntegrations.readTownWar(live, activeSieges);
@@ -275,41 +264,13 @@ public final class TownyTerritorySource {
                     var flag = warState.flag();
                     spawns.add(new Spawn(flag.world(), flag.x(), flag.y(), flag.z(), SpawnType.SIEGE_FLAG));
                 }
-                TownDetails details = showOnMap ? readDetails(live) : TownDetails.EMPTY;
+                TownDetails details = showOnMap ? TownSnapshotFactory.createDetails(live) : TownDetails.EMPTY;
                 collected.add(new TownData(id, live.getName(), mayor, nationName, neutral, ruined,
                         warState.underAttack(), warState.warStatus(), live.getNumResidents(),
                         live.getNumTownBlocks(), names, residentIds, plots, spawns, color, nation, nationalColor,
                         details));
             }
         }
-    }
-
-    private static TownDetails readDetails(com.palmergames.bukkit.towny.object.Town live) {
-        String bank = "";
-        String tax = "";
-        if (TownySettings.isUsingEconomy() && TownyEconomyHandler.isActive()) {
-            tax = live.isTaxPercentage()
-                    ? live.getTaxes() + "%"
-                    : TownyEconomyHandler.getFormattedBalance(live.getTaxes());
-            var account = live.getAccount();
-            if (account != null) {
-                bank = TownyEconomyHandler.getFormattedBalance(account.getCachedBalance());
-            }
-        }
-        String founded = live.getRegistered() != 0
-                ? TownyFormatter.registeredFormat.format(live.getRegistered())
-                : "";
-        String board = live.getBoard() == null ? "" : live.getBoard();
-        List<String> assistants = live.getRank("assistant").stream()
-                .map(TownyObject::getName)
-                .sorted()
-                .toList();
-        List<String> trusted = live.getTrustedResidents().stream()
-                .map(TownyObject::getName)
-                .sorted()
-                .toList();
-        return new TownDetails(bank, tax, founded, board, assistants, trusted, live.isCapital(),
-                live.isPVP(), live.hasMobs(), live.isExplosion(), live.isFire(), live.isPublic(), live.hasUpkeep());
     }
 
     private record TownData(UUID id, String name, String mayor, String nationName, boolean neutral, boolean ruined,
@@ -321,6 +282,8 @@ public final class TownyTerritorySource {
     public static final class Captured {
         private final int cellSize;
         private final boolean includeTerritories;
+        @Getter
+        @Accessors(fluent = true)
         private final boolean full;
         private final Set<UUID> changedTowns;
         private final List<TownData> towns;
@@ -331,10 +294,6 @@ public final class TownyTerritorySource {
             this.full = full;
             this.changedTowns = changedTowns;
             this.towns = towns;
-        }
-
-        public boolean full() {
-            return full;
         }
 
         public int townCount() {
@@ -457,38 +416,5 @@ public final class TownyTerritorySource {
         return new Town(town.id(), town.name(), town.mayor(), town.residentCount(), town.residents(), town.plots(),
                 town.spawns(), town.mapColor(), current, effectiveColor, town.neutral(), town.ruined(),
                 town.underAttack(), town.warStatus(), town.details());
-    }
-
-    private static Integer mapColor(String value) {
-        return value != null && MAP_COLOR.matcher(value).matches()
-                ? Integer.parseInt(value.startsWith("#") ? value.substring(1) : value, 16) : null;
-    }
-
-    private static void addSpawn(List<Spawn> spawns, Location location, SpawnType type) {
-        Spawn spawn = spawn(location, type);
-        if (spawn != null) {
-            spawns.add(spawn);
-        }
-    }
-
-    private static Spawn spawn(Location location, SpawnType type) {
-        if (location != null && location.isWorldLoaded()) {
-            var world = location.getWorld();
-            if (world != null) {
-                return new Spawn(world.getUID(), location.getX(), location.getY(), location.getZ(), type);
-            }
-        }
-        return null;
-    }
-
-    private static Owner owner(Resident resident) {
-        String name = resident.getName();
-        UUID id = resident.getUUID();
-        if (id == null) {
-            // Towny may have residents without a stored UUID, including NPCs.
-            byte[] key = ("towny:" + name.toLowerCase(Locale.ROOT)).getBytes(StandardCharsets.UTF_8);
-            id = UUID.nameUUIDFromBytes(key);
-        }
-        return new Owner(id, name);
     }
 }
