@@ -362,7 +362,8 @@
         }
 
         const compass = toolbar.querySelector(":scope > .compass");
-        if (button.parentElement !== toolbar || (compass && button.nextElementSibling !== compass)) {
+        const afterCompass = compass && Boolean(compass.compareDocumentPosition(button) & Node.DOCUMENT_POSITION_FOLLOWING);
+        if (button.parentElement !== toolbar || afterCompass) {
             toolbar.insertBefore(button, compass);
         }
 
