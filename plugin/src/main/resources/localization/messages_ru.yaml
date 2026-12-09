@@ -25,7 +25,7 @@ points:
   town-spawn:
     label: 'Город · {town}'
   outpost-spawn:
-    label: 'Аванпост · {town}'
+    label: 'Аванпост #{index} · {town}'
   nation-spawn:
     label: 'Нация · {nation}'
 layers:

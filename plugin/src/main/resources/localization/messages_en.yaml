@@ -25,7 +25,7 @@ points:
   town-spawn:
     label: 'Town · {town}'
   outpost-spawn:
-    label: 'Outpost · {town}'
+    label: 'Outpost #{index} · {town}'
   nation-spawn:
     label: 'Nation · {nation}'
 layers:

@@ -376,4 +376,28 @@ class BlueMapRendererTest {
         assertEquals("Bank: $100<br>Tax: 5%<br>Founded: 2026-01-01<br>Board: Welcome!<br>Assistants: Anna"
                 + "<br>Trusted: Dan<br>Capital<br>PvP", marker.getDetail());
     }
+
+    @Test
+    void numbersOutpostSpawnPointsSequentially() {
+        UUID world = UUID.randomUUID();
+        UUID townId = UUID.randomUUID();
+        var style = new LayerStyle("Towns", false, 10, 10, HeightMode.FIXED, 64, 0, false,
+                new LayerColor(0x287EAF, 1), 2, new LayerColor(0x287EAF, 0.2f), "{town}", "", Map.of(), ColorSource.FIXED);
+        var renderer = new BlueMapRenderer(new MapSettings(100, 1200, 512, 2, 10, Map.of(), Map.of(TerritoryLayer.TOWNS, style),
+                true, Map.of(), new IntegrationSettings(false, false, List.of()), Map.of(), Map.of(),
+                Map.of(SpawnType.OUTPOST, new PointStyle("assets/icons/outpost.png", 8, 12,
+                        "Outpost #{index} · {town}", Map.of())), Map.of()));
+        var town = new Town(townId, "Town", List.of(), Set.of(new Plot(world, new Cell(0, 0), "default", null)), List.of(
+                new Spawn(world, 2, 70, 2, SpawnType.TOWN),
+                new Spawn(world, 20, 70, 20, SpawnType.OUTPOST),
+                new Spawn(world, 40, 70, 40, SpawnType.OUTPOST)
+        ));
+
+        var markers = renderer.render(new TerritorySnapshot(16, Map.of(townId, town)))
+                .get(world).get(TerritoryLayer.TOWNS).getMarkers();
+        assertEquals("Outpost #1 · Town",
+                assertInstanceOf(POIMarker.class, markers.get(townId + ".outpost-spawn.1")).getLabel());
+        assertEquals("Outpost #2 · Town",
+                assertInstanceOf(POIMarker.class, markers.get(townId + ".outpost-spawn.2")).getLabel());
+    }
 }

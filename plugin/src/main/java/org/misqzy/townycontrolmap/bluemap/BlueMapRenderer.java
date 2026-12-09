@@ -30,6 +30,7 @@ import org.misqzy.townycontrolmap.core.TerritoryProjection;
 import org.misqzy.townycontrolmap.core.TerritoryProjection.Area;
 import org.misqzy.townycontrolmap.core.TerritorySnapshot;
 import org.misqzy.townycontrolmap.core.TerritorySnapshot.Spawn;
+import org.misqzy.townycontrolmap.core.TerritorySnapshot.SpawnType;
 
 public final class BlueMapRenderer {
     private static final Pattern PLACEHOLDER = Pattern.compile("\\{([a-z0-9-]+)}");
@@ -223,24 +224,29 @@ public final class BlueMapRenderer {
         }
         if (area.layer().equals(TerritoryLayer.TOWNS)) {
             int spawnIndex = 0;
+            int outpostIndex = 0;
             for (Spawn spawn : area.spawns()) {
-                addSpawnPoint(markers, area.id(), spawn, spawnIndex++, values);
+                int pointIndex = spawn.type() == SpawnType.OUTPOST ? ++outpostIndex : 1;
+                addSpawnPoint(markers, area.id(), spawn, spawnIndex++, pointIndex, values);
             }
         } else if (area.nationSpawn() != null) {
-            addSpawnPoint(markers, area.id(), area.nationSpawn(), 0, values);
+            addSpawnPoint(markers, area.id(), area.nationSpawn(), 0, 1, values);
         }
     }
 
-    private void addSpawnPoint(Map<String, Marker> markers, String id, Spawn spawn, int index, Map<String, String> values) {
+    private void addSpawnPoint(Map<String, Marker> markers, String id, Spawn spawn, int index, int pointIndex,
+                               Map<String, String> values) {
         var style = settings.spawnPoints().get(spawn.type());
         if (style == null) {
             return;
         }
+        var pointValues = new HashMap<>(values);
+        pointValues.put("index", Integer.toString(pointIndex));
         var marker = POIMarker.builder()
                 .position(spawn.x(), spawn.y(), spawn.z())
                 .icon(style.icon(), style.anchorX(), style.anchorY())
-                .label(expand(style.label(), values, false))
-                .detail(detail(style.label(), style.translations(), values, ""))
+                .label(expand(style.label(), pointValues, false))
+                .detail(detail(style.label(), style.translations(), pointValues, ""))
                 .build();
         markers.put(id + "." + spawn.type().key() + "." + index, marker);
     }
