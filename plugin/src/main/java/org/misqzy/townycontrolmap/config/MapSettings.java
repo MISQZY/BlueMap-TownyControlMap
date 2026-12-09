@@ -22,6 +22,7 @@ import org.misqzy.townycontrolmap.core.TerritoryLayer;
 import org.misqzy.townycontrolmap.core.TerritorySnapshot.SpawnType;
 
 public record MapSettings(int refreshTicks, int fullRescanTicks, int snapshotEntriesPerTick, int snapshotBudgetMillis, int residentListLimit,
+                          int minTownBlocks, int minResidents,
                           Set<String> ignoredWorlds, Set<String> ignoredTowns,
                           Map<TerritoryLayer, Set<String>> plotTypes,
                           Map<TerritoryLayer, LayerStyle> layers, boolean townsToolbarButton,
@@ -31,6 +32,21 @@ public record MapSettings(int refreshTicks, int fullRescanTicks, int snapshotEnt
                           Map<CommandMessage, String> commandMessages,
                           Map<String, String> plotTypeLabels,
                           Map<String, Map<String, String>> plotTypeTranslations) {
+    public MapSettings(int refreshTicks, int fullRescanTicks, int snapshotEntriesPerTick, int snapshotBudgetMillis, int residentListLimit,
+                       Set<String> ignoredWorlds, Set<String> ignoredTowns,
+                       Map<TerritoryLayer, Set<String>> plotTypes,
+                       Map<TerritoryLayer, LayerStyle> layers, boolean townsToolbarButton,
+                       Map<TerritoryLayer, Map<String, String>> layerTranslations, IntegrationSettings integrations,
+                       Map<String, Map<String, String>> groupTranslations,
+                       Map<String, Map<String, String>> toolbarTranslations, Map<SpawnType, PointStyle> spawnPoints,
+                       Map<CommandMessage, String> commandMessages,
+                       Map<String, String> plotTypeLabels,
+                       Map<String, Map<String, String>> plotTypeTranslations) {
+        this(refreshTicks, fullRescanTicks, snapshotEntriesPerTick, snapshotBudgetMillis, residentListLimit,
+                0, 0, ignoredWorlds, ignoredTowns, plotTypes, layers, townsToolbarButton, layerTranslations,
+                integrations, groupTranslations, toolbarTranslations, spawnPoints, commandMessages,
+                plotTypeLabels, plotTypeTranslations);
+    }
     public MapSettings(int refreshTicks, int fullRescanTicks, int snapshotEntriesPerTick, int snapshotBudgetMillis, int residentListLimit,
                        Set<String> ignoredWorlds, Set<String> ignoredTowns,
                        Map<TerritoryLayer, Set<String>> plotTypes,
@@ -79,10 +95,10 @@ public record MapSettings(int refreshTicks, int fullRescanTicks, int snapshotEnt
             }
         });
         return new MapSettings(refreshTicks, fullRescanTicks, snapshotEntriesPerTick, snapshotBudgetMillis,
-                residentListLimit, ignoredWorlds, ignoredTowns, Map.copyOf(filteredPlotTypes),
-                Map.copyOf(filteredLayers), townsToolbarButton, Map.copyOf(filteredTranslations),
-                integrations, groupTranslations, toolbarTranslations, spawnPoints, commandMessages,
-                plotTypeLabels, plotTypeTranslations);
+                residentListLimit, minTownBlocks, minResidents, ignoredWorlds, ignoredTowns,
+                Map.copyOf(filteredPlotTypes), Map.copyOf(filteredLayers), townsToolbarButton,
+                Map.copyOf(filteredTranslations), integrations, groupTranslations, toolbarTranslations,
+                spawnPoints, commandMessages, plotTypeLabels, plotTypeTranslations);
     }
 
     public static MapSettings load(Path directory) throws IOException, InvalidConfigurationException {
@@ -94,6 +110,8 @@ public record MapSettings(int refreshTicks, int fullRescanTicks, int snapshotEnt
         int budgetMillis = integer(files.general(), "snapshot-budget-millis", 1);
         Set<String> ignoredWorlds = readTypes(files.general(), "ignored-worlds");
         Set<String> ignoredTowns = readTypes(files.general(), "ignored-towns");
+        int minTownBlocks = integer(files.general(), "min-town-blocks", -1);
+        int minResidents = integer(files.general(), "min-residents", -1);
         int residentLimit = integer(config, "resident-list-limit", 0);
         Map<TerritoryLayer, Set<String>> plotTypes = new HashMap<>();
         var styles = new LinkedHashMap<TerritoryLayer, LayerStyle>();
@@ -164,7 +182,8 @@ public record MapSettings(int refreshTicks, int fullRescanTicks, int snapshotEnt
             layerTranslations.put(layer, translations.getOrDefault(string(config, path + ".description.name"), Map.of()));
         });
         boolean townsToolbarButton = bool(config, "basic.towns.map.toolbar-button");
-        return new MapSettings(interval, fullRescan, entriesPerTick, budgetMillis, residentLimit, ignoredWorlds, ignoredTowns,
+        return new MapSettings(interval, fullRescan, entriesPerTick, budgetMillis, residentLimit,
+                minTownBlocks, minResidents, ignoredWorlds, ignoredTowns,
                 Map.copyOf(plotTypes), Map.copyOf(styles), townsToolbarButton,
                 Map.copyOf(layerTranslations), IntegrationSettings.load(files.integrations()),
                 Map.of("basic", translations.getOrDefault("groups.basic", Map.of()),

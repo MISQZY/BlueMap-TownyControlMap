@@ -317,4 +317,16 @@ class MapSettingsTest {
         assertTrue(filtered.layers().containsKey(TerritoryLayer.TOWNS));
         assertTrue(settings.layers().containsKey(atWar));
     }
+
+    @Test
+    void readsMinTownBlocksAndMinResidents() throws Exception {
+        Files.writeString(directory.resolve("config.yaml"), """
+                min-town-blocks: 5
+                min-residents: 3
+                """);
+
+        MapSettings settings = MapSettings.load(directory);
+        assertEquals(5, settings.minTownBlocks());
+        assertEquals(3, settings.minResidents());
+    }
 }

@@ -42,6 +42,8 @@ public final class TownyTerritorySource {
     private final Set<String> ignoredTowns;
     private final WarIntegrations warIntegrations;
     private final boolean includeResidentNames;
+    private final int minTownBlocks;
+    private final int minResidents;
     private final Map<UUID, PreparedTown> preparedTowns = new HashMap<>();
     private final Map<UUID, Set<UUID>> nationTownIds = new HashMap<>();
     private final Map<UUID, Nation> preparedNations = new HashMap<>();
@@ -65,12 +67,20 @@ public final class TownyTerritorySource {
     public TownyTerritorySource(TownPlaceholderData placeholders, UnaryOperator<String> townNameFormatter,
                                 Set<String> ignoredWorlds, Set<String> ignoredTowns, WarIntegrations warIntegrations,
                                 boolean includeResidentNames) {
+        this(placeholders, townNameFormatter, ignoredWorlds, ignoredTowns, warIntegrations, includeResidentNames, 0, 0);
+    }
+
+    public TownyTerritorySource(TownPlaceholderData placeholders, UnaryOperator<String> townNameFormatter,
+                                Set<String> ignoredWorlds, Set<String> ignoredTowns, WarIntegrations warIntegrations,
+                                boolean includeResidentNames, int minTownBlocks, int minResidents) {
         this.placeholders = placeholders;
         this.townNameFormatter = townNameFormatter;
         this.ignoredWorlds = Set.copyOf(ignoredWorlds);
         this.ignoredTowns = Set.copyOf(ignoredTowns);
         this.warIntegrations = warIntegrations;
         this.includeResidentNames = includeResidentNames;
+        this.minTownBlocks = minTownBlocks;
+        this.minResidents = minResidents;
     }
 
     public boolean hasPlaceholders() {
@@ -175,20 +185,25 @@ public final class TownyTerritorySource {
             private int residentIndex;
             private int blockIndex;
 
+            private final boolean showOnMap;
+
             private TownCursor(com.palmergames.bukkit.towny.object.Town live) {
                 this.live = live;
-                boolean needNames = includeTerritories && includeResidentNames;
+                this.showOnMap = includeTerritories
+                        && (minTownBlocks <= 0 || live.getNumTownBlocks() >= minTownBlocks)
+                        && (minResidents <= 0 || live.getNumResidents() >= minResidents);
+                boolean needNames = showOnMap && includeResidentNames;
                 boolean needResidents = needNames || placeholders != null;
                 // Towny exposes live collections. Keep stable reference lists for the ticks of this capture.
                 residents = needResidents ? live.getResidents().toArray(Resident[]::new) : new Resident[0];
                 names = needNames ? new ArrayList<>(residents.length) : List.of();
                 residentIds = placeholders != null ? new ArrayList<>(residents.length) : List.of();
-                plots = includeTerritories ? new ArrayList<>() : List.of();
+                plots = showOnMap ? new ArrayList<>() : List.of();
             }
 
             private boolean ensureBlocksLoaded() {
                 if (blocks == null) {
-                    blocks = includeTerritories ? live.getTownBlocks().toArray(TownBlock[]::new) : new TownBlock[0];
+                    blocks = showOnMap ? live.getTownBlocks().toArray(TownBlock[]::new) : new TownBlock[0];
                 }
                 return blocks.length > 0;
             }
@@ -198,7 +213,7 @@ public final class TownyTerritorySource {
                 if (resident.getTownOrNull() != live) {
                     return;
                 }
-                if (includeTerritories && includeResidentNames) {
+                if (showOnMap && includeResidentNames) {
                     names.add(resident.getName());
                 }
                 if (placeholders != null && resident.getUUID() != null) {
@@ -235,7 +250,7 @@ public final class TownyTerritorySource {
                 boolean ruined = live.isRuined();
                 var liveNation = live.getNationOrNull();
                 String nationName = liveNation == null ? "" : liveNation.getName();
-                if (!plots.isEmpty()) {
+                if (!plots.isEmpty() && (minTownBlocks <= 0 || plots.size() >= minTownBlocks)) {
                     addSpawn(spawns, live.getSpawnOrNull(), SpawnType.TOWN);
                     live.getAllOutpostSpawns().forEach(location -> addSpawn(spawns, location, SpawnType.OUTPOST));
                     color = mapColor(live.getMapColorHexCode());
@@ -324,7 +339,9 @@ public final class TownyTerritorySource {
         }
         for (TownData town : captured.towns) {
             Town territory = null;
-            if (!town.plots().isEmpty()) {
+            boolean eligible = !town.plots().isEmpty()
+                    && (minTownBlocks <= 0 || town.plots().size() >= minTownBlocks);
+            if (eligible) {
                 var names = town.residentNames().stream().sorted().toList();
                 Nation nation = town.nation();
                 if (nation != null) {

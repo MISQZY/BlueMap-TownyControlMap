@@ -11,3 +11,6 @@ locale: en
 # Worlds and towns excluded from the BlueMap overlay (case-insensitive).
 ignored-worlds: []
 ignored-towns: []
+# Minimum claimed town blocks and residents required to show a town on BlueMap (0 or -1 disables).
+min-town-blocks: 0
+min-residents: 0
