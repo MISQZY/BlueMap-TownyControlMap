@@ -161,8 +161,10 @@ public record MapSettings(int refreshTicks, int fullRescanTicks, int snapshotEnt
                 throw invalid(path + ".icon", "a path relative to the BlueMap web root");
             }
             String key = pointLabelKey(type);
+            int width = config.contains(path + ".width", true) ? integer(config, path + ".width", 1) : 0;
+            int height = config.contains(path + ".height", true) ? integer(config, path + ".height", 1) : 0;
             points.put(type, new PointStyle(icon, integer(config, path + ".anchor-x", 0), integer(config, path + ".anchor-y", 0),
-                    string(messages, key), translations.getOrDefault(key, Map.of())));
+                    width, height, string(messages, key), translations.getOrDefault(key, Map.of())));
         }
         return Map.copyOf(points);
     }
@@ -341,7 +343,12 @@ public record MapSettings(int refreshTicks, int fullRescanTicks, int snapshotEnt
 
     public record LayerColor(int rgb, float opacity) {}
 
-    public record PointStyle(String icon, int anchorX, int anchorY, String label, Map<String, String> translations) {}
+    public record PointStyle(String icon, int anchorX, int anchorY, int width, int height,
+                             String label, Map<String, String> translations) {
+        public PointStyle(String icon, int anchorX, int anchorY, String label, Map<String, String> translations) {
+            this(icon, anchorX, anchorY, 0, 0, label, translations);
+        }
+    }
 
     public record LayerStyle(String name, boolean hidden, int sorting, int renderOrder, HeightMode heightMode, float yLevel,
                              float heightOffset, boolean depthTest,

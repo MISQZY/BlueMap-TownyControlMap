@@ -110,6 +110,14 @@ public final class BlueMapWebControls {
         }
         settings.groupTranslations().forEach((group, translations) -> new TreeMap<>(translations).forEach((locale, label) ->
                 script.append("&group.").append(group).append('.').append(locale).append('=').append(encodeLabel(label))));
+        settings.spawnPoints().forEach((type, style) -> {
+            if (style.width() > 0) {
+                script.append("&point-width.").append(type.key()).append('=').append(style.width());
+            }
+            if (style.height() > 0) {
+                script.append("&point-height.").append(type.key()).append('=').append(style.height());
+            }
+        });
         Path target = directory.resolve(SETTINGS_FILE);
         Path pending = Files.createTempFile(directory, "controls-", ".tmp");
         try {

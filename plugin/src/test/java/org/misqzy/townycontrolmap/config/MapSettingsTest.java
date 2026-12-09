@@ -206,6 +206,8 @@ class MapSettingsTest {
                       town-spawn:
                         icon: assets/icons/town.png
                         anchor-x: 12
+                        width: 34
+                        height: 34
                       outpost-spawn:
                         icon: ''
                 custom:
@@ -218,6 +220,9 @@ class MapSettingsTest {
                 settings.layers().keySet().stream().map(TerritoryLayer::key).collect(Collectors.toSet()));
         assertEquals("assets/icons/town.png", settings.spawnPoints().get(SpawnType.TOWN).icon());
         assertEquals(12, settings.spawnPoints().get(SpawnType.TOWN).anchorX());
+        assertEquals(34, settings.spawnPoints().get(SpawnType.TOWN).width());
+        assertEquals(34, settings.spawnPoints().get(SpawnType.TOWN).height());
+        assertEquals(0, settings.spawnPoints().get(SpawnType.NATION).width());
         assertFalse(settings.spawnPoints().containsKey(SpawnType.OUTPOST));
 
         var stored = YamlConfiguration.loadConfiguration(layers.toFile());

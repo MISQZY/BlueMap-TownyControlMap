@@ -29,7 +29,7 @@ basic:
       fill:
         color: '#FFFFFF'
         opacity: 0.21
-    # Icon paths are relative to the BlueMap web root. An empty icon disables the point type.
+    # Icon paths are relative to the BlueMap web root. An empty icon disables the point type. Optional width and height set pixel size.
     points:
       town-spawn:
         icon: towny-control-map/town-spawn.png

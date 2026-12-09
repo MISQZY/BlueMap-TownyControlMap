@@ -5,6 +5,7 @@
     let settingsBody;
     const layerLabels = new Map();
     const renderOrders = new Map();
+    const pointSizes = new Map();
     const groupHeadings = new Map();
     const popupSelector = ".towny-control-map-popup";
     const shapeDetailHolder = document.createElement("div");
@@ -13,6 +14,7 @@
     let appliedShapes = new WeakMap();
     let appliedShapeLocales = new WeakMap();
     let appliedPointLocales = new WeakMap();
+    let appliedPointSizes = new WeakMap();
     let previousVisibility = loadVisibility();
     let button = null;
 
@@ -80,6 +82,7 @@
             appliedShapes = new WeakMap();
             appliedShapeLocales = new WeakMap();
             appliedPointLocales = new WeakMap();
+            appliedPointSizes = new WeakMap();
             labels = new URLSearchParams(body);
             if (labels.get("toolbar") !== "true" && button) {
                 restoreVisibility();
@@ -88,11 +91,22 @@
             }
             layerLabels.clear();
             renderOrders.clear();
+            pointSizes.clear();
             for (const [key, label] of labels) {
                 if (key.startsWith("layer.")) {
                     layerLabels.set(key.slice("layer.".length), label);
                 } else if (key.startsWith("render-order.")) {
                     renderOrders.set(key.slice("render-order.".length), Number(label));
+                } else if (key.startsWith("point-width.")) {
+                    const type = key.slice("point-width.".length);
+                    const entry = pointSizes.get(type) || {};
+                    entry.width = Number(label);
+                    pointSizes.set(type, entry);
+                } else if (key.startsWith("point-height.")) {
+                    const type = key.slice("point-height.".length);
+                    const entry = pointSizes.get(type) || {};
+                    entry.height = Number(label);
+                    pointSizes.set(type, entry);
                 }
             }
             if (labels.get("toolbar") === "true" && !button) {
@@ -145,6 +159,7 @@
                     localizeShape(marker, locale);
                 } else if (marker.data.type === "poi") {
                     localizePoint(marker, locale);
+                    sizePoint(marker);
                 }
             }
         }
@@ -203,6 +218,24 @@
             }
         }
         appliedPointLocales.set(marker, locale);
+    }
+
+    function sizePoint(marker) {
+        const icon = marker.iconElement;
+        const markerId = marker.data?.id;
+        if (!icon || typeof markerId !== "string") {
+            return;
+        }
+        const parts = markerId.split(".");
+        const type = parts.length >= 2 ? parts[parts.length - 2] : "";
+        const size = pointSizes.get(type);
+        if (appliedPointSizes.get(icon) === size) {
+            return;
+        }
+        icon.style.width = size?.width > 0 ? size.width + "px" : "";
+        icon.style.height = size?.height > 0 ? size.height + "px" : "";
+        icon.style.maxWidth = size && (size.width > 0 || size.height > 0) ? "none" : "";
+        appliedPointSizes.set(icon, size);
     }
 
     function localizeShape(marker, locale) {
