@@ -42,7 +42,6 @@ public final class TownyTerritorySource {
     private final Map<UUID, PreparedTown> preparedTowns = new HashMap<>();
     private final Map<UUID, Set<UUID>> nationTownIds = new HashMap<>();
     private final Map<UUID, Nation> preparedNations = new HashMap<>();
-    private final Map<UUID, TownPlaceholderData.Values> residentsById = new HashMap<>();
     private long totalClaimedPlots;
 
     public TownyTerritorySource(TownPlaceholderData placeholders, UnaryOperator<String> townNameFormatter) {
@@ -251,11 +250,12 @@ public final class TownyTerritorySource {
     public record Prepared(TerritorySnapshot snapshot, int townCount, long claimedPlots) {}
 
     public Prepared prepare(Captured captured) {
+        Map<UUID, TownPlaceholderData.Values> fullResidents =
+                placeholders != null && captured.full ? new HashMap<>() : null;
         if (captured.full) {
             preparedTowns.clear();
             nationTownIds.clear();
             preparedNations.clear();
-            residentsById.clear();
             totalClaimedPlots = 0;
         } else {
             for (UUID changedId : captured.changedTowns) {
@@ -272,10 +272,7 @@ public final class TownyTerritorySource {
                     }
                     totalClaimedPlots -= removed.values().claimedPlots();
                     if (placeholders != null) {
-                        removed.residentIds().forEach(id -> {
-                            residentsById.remove(id, removed.values());
-                            placeholders.remove(id, removed.values());
-                        });
+                        removed.residentIds().forEach(id -> placeholders.remove(id, removed.values()));
                     }
                 }
             }
@@ -301,12 +298,11 @@ public final class TownyTerritorySource {
             preparedTowns.put(town.id(), new PreparedTown(territory, town.residentIds(), values));
             totalClaimedPlots += town.claimedPlots();
             if (placeholders != null) {
-                town.residentIds().forEach(id -> {
-                    residentsById.put(id, values);
-                    if (!captured.full) {
-                        placeholders.put(id, values);
-                    }
-                });
+                if (fullResidents != null) {
+                    town.residentIds().forEach(id -> fullResidents.put(id, values));
+                } else {
+                    town.residentIds().forEach(id -> placeholders.put(id, values));
+                }
             }
         }
 
@@ -330,8 +326,8 @@ public final class TownyTerritorySource {
             preparedNations.keySet().retainAll(activeNations);
             snapshot = new TerritorySnapshot(captured.cellSize, towns);
         }
-        if (placeholders != null && captured.full) {
-            placeholders.replaceAll(residentsById);
+        if (fullResidents != null) {
+            placeholders.replaceAll(fullResidents);
         }
         return new Prepared(snapshot, preparedTowns.size(), totalClaimedPlots);
     }
