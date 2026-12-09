@@ -7,17 +7,15 @@ import java.util.UUID;
 
 import de.bluecolored.bluemap.api.BlueMapAPI;
 import de.bluecolored.bluemap.api.markers.MarkerSet;
+import lombok.RequiredArgsConstructor;
 import org.misqzy.townycontrolmap.core.TerritoryLayer;
 
+@RequiredArgsConstructor
 public final class BlueMapPublisher {
     private static final String SET_PREFIX = "towny-control-map.";
     private final Map<TerritoryLayer, MarkerSet> emptyLayerSets;
     private Map<Map<String, MarkerSet>, Map<TerritoryLayer, MarkerSet>> attached = new IdentityHashMap<>();
     private boolean closed;
-
-    public BlueMapPublisher(Map<TerritoryLayer, MarkerSet> emptyLayerSets) {
-        this.emptyLayerSets = emptyLayerSets;
-    }
 
     public void publish(Map<UUID, Map<TerritoryLayer, MarkerSet>> frame) {
         Map<Map<String, MarkerSet>, Map<TerritoryLayer, MarkerSet>> next = new IdentityHashMap<>();
