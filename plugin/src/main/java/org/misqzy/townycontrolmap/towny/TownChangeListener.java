@@ -59,13 +59,19 @@ final class TownChangeListener implements Listener {
     public void onUnclaim(TownUnclaimEvent event) { town(event, event::getTown); }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
-    public void onOwner(PlotChangeOwnerEvent event) { town(event, () -> event.getTownBlock().getTownOrNull()); }
+    public void onOwner(PlotChangeOwnerEvent event) {
+        town(event, () -> event.getTownBlock() == null ? null : event.getTownBlock().getTownOrNull());
+    }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
-    public void onType(PlotChangeTypeEvent event) { town(event, () -> event.getTownBlock().getTownOrNull()); }
+    public void onType(PlotChangeTypeEvent event) {
+        town(event, () -> event.getTownBlock() == null ? null : event.getTownBlock().getTownOrNull());
+    }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
-    public void onPlotCleared(PlotClearEvent event) { town(event, () -> event.getTownBlock().getTownOrNull()); }
+    public void onPlotCleared(PlotClearEvent event) {
+        town(event, () -> event.getTownBlock() == null ? null : event.getTownBlock().getTownOrNull());
+    }
 
     @EventHandler(priority = EventPriority.MONITOR)
     public void onPlotSetForSale(PlotSetForSaleEvent event) { town(event, event::getTown); }
@@ -140,7 +146,9 @@ final class TownChangeListener implements Listener {
     public void onTownRenamed(RenameTownEvent event) { town(event, event::getTown); }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
-    public void onResidentRenamed(RenameResidentEvent event) { town(event, () -> event.getResident().getTownOrNull()); }
+    public void onResidentRenamed(RenameResidentEvent event) {
+        town(event, () -> event.getResident() == null ? null : event.getResident().getTownOrNull());
+    }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onResidentJoined(TownAddResidentEvent event) { town(event, event::getTown); }

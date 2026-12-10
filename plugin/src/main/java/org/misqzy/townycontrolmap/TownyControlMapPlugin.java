@@ -37,6 +37,7 @@ public final class TownyControlMapPlugin extends JavaPlugin {
     private @Nullable MapRefresh refresh;
     private boolean reloading;
     private @Nullable ScheduledTask reloadTask;
+    private @Nullable ScheduledTask controlsUpdateTask;
 
     @Override
     public void onLoad() {
@@ -150,7 +151,7 @@ public final class TownyControlMapPlugin extends JavaPlugin {
         var controls = webControls;
         if (controls != null) {
             controls.setSettings(activeSettings);
-            scheduler.runAsync(() -> {
+            controlsUpdateTask = scheduler.runAsync(() -> {
                 try {
                     controls.update(activeSettings);
                 } catch (IOException exception) {
@@ -188,6 +189,10 @@ public final class TownyControlMapPlugin extends JavaPlugin {
     }
 
     private void stopRuntime() {
+        if (controlsUpdateTask != null) {
+            controlsUpdateTask.cancel();
+            controlsUpdateTask = null;
+        }
         if (refresh != null) {
             refresh.stop();
             refresh = null;

@@ -26,7 +26,6 @@ final class MapRefresh {
     private final int entriesPerTick;
     private final long captureBudgetNanos;
     private final TownyChanges changes = new TownyChanges();
-    private final RefreshSettings settings;
     private ScheduledTask timer;
     private int ticksUntilScan;
     private int ticksUntilFull;
@@ -53,7 +52,6 @@ final class MapRefresh {
         this.source = source;
         this.renderer = renderer;
         this.publisher = publisher;
-        this.settings = settings;
         this.renderTerritories = settings.renderTerritories();
         this.interval = settings.interval();
         this.fullRescanInterval = settings.fullRescanInterval();
