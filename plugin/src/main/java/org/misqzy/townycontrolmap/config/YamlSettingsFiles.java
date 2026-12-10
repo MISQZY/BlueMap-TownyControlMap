@@ -53,9 +53,16 @@ record YamlSettingsFiles(YamlConfiguration general, YamlConfiguration layers, Ya
 
     private static void installBasicLayerDefaults(Path path, YamlConfiguration layers) throws IOException {
         boolean updated = false;
+        var rootDefaults = layers.getDefaults();
+        if (rootDefaults == null) {
+            return;
+        }
         for (TerritoryLayer layer : TerritoryLayer.BASIC) {
             String prefix = "basic." + layer.key();
-            var defaults = layers.getDefaults().getConfigurationSection(prefix);
+            var defaults = rootDefaults.getConfigurationSection(prefix);
+            if (defaults == null) {
+                continue;
+            }
             for (var entry : defaults.getValues(true).entrySet()) {
                 String key = prefix + "." + entry.getKey();
                 if (!(entry.getValue() instanceof ConfigurationSection) && !layers.contains(key, true)) {

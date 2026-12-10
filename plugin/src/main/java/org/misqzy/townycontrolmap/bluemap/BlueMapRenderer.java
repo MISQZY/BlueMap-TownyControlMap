@@ -16,6 +16,7 @@ import org.misqzy.townycontrolmap.core.TerritoryProjection.Area;
 import org.misqzy.townycontrolmap.core.TerritorySnapshot;
 
 public final class BlueMapRenderer {
+    private static final int BASE_LAYER_SORTING = 10;
     private final MapSettings settings;
     private final TerritoryProjection projection;
     private final MarkerFactory markerFactory;
@@ -34,7 +35,7 @@ public final class BlueMapRenderer {
                         .thenComparing(TerritoryLayer::key))
                 .toList();
         for (int index = 0; index < sorted.size(); index++) {
-            layerOrder.put(sorted.get(index), index + 10);
+            layerOrder.put(sorted.get(index), index + BASE_LAYER_SORTING);
         }
     }
 

@@ -20,6 +20,8 @@ import org.misqzy.townycontrolmap.core.TerritorySnapshot.SpawnType;
 
 @UtilityClass
 final class MapSettingsLoader {
+    private static final Set<String> PRESET_EXCLUDED_KEYS = Set.of("source", "types", "description.name");
+
     MapSettings load(Path directory) throws IOException, InvalidConfigurationException {
         var files = YamlSettingsFiles.load(directory);
         var config = files.layers();
@@ -99,14 +101,17 @@ final class MapSettingsLoader {
                         "plot-types, owned-plots, for-sale, at-war, ruined or neutral");
             };
             var layer = new TerritoryLayer(id, kind);
-            var preset = config.getDefaults().getConfigurationSection("custom." + presetKey(layer));
-            preset.getValues(true).forEach((key, value) -> {
-                if (!(value instanceof ConfigurationSection)
-                        && !Set.of("source", "types", "description.name").contains(key)
-                        && !config.contains(path + "." + key)) {
-                    config.addDefault(path + "." + key, value);
-                }
-            });
+            var defaults = config.getDefaults();
+            var preset = defaults == null ? null : defaults.getConfigurationSection("custom." + presetKey(layer));
+            if (preset != null) {
+                preset.getValues(true).forEach((key, value) -> {
+                    if (!(value instanceof ConfigurationSection)
+                            && !PRESET_EXCLUDED_KEYS.contains(key)
+                            && !config.contains(path + "." + key)) {
+                        config.addDefault(path + "." + key, value);
+                    }
+                });
+            }
             if (!config.contains(path + ".description.name")) {
                 config.addDefault(path + ".description.name", id);
             }
