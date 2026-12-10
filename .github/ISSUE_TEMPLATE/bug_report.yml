@@ -1,0 +1,41 @@
+name: Bug Report
+description: Сообщить об ошибке в работе плагина
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Спасибо за обращение! Заполните поля ниже, чтобы мы могли быстрее воспроизвести проблему.
+  - type: textarea
+    id: description
+    attributes:
+      label: Описание ошибки
+      description: Кратко опишите, что пошло не так и какое поведение ожидалось.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Шаги воспроизведения
+      description: Как воспроизвести проблему?
+      placeholder: |
+        1. Выполнить действие в Towny / команду ...
+        2. Открыть карту BlueMap ...
+        3. Увидеть ошибку ...
+    validations:
+      required: true
+  - type: input
+    id: versions
+    attributes:
+      label: Версии сервера и плагинов
+      description: Укажите ядро (Paper/Folia/Spigot), версию Minecraft, Towny, BlueMap и версию аддона.
+      placeholder: "Paper 1.21.4, Towny 0.102.x, BlueMap 5.x, addon 0.1.x"
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Логи / Stacktrace
+      description: Приложите релевантные строки из latest.log или консоли браузера.
+      render: text

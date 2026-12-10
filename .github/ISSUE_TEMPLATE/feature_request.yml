@@ -1,0 +1,17 @@
+name: Feature Request
+description: Предложить новую функцию или улучшение
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: summary
+    attributes:
+      label: Описание идеи
+      description: Какую задачу должна решать новая функция или улучшение?
+    validations:
+      required: true
+  - type: textarea
+    id: details
+    attributes:
+      label: Детали реализации / примеры
+      description: Как это должно работать со стороны конфигурации, Towny-слоёв или веб-интерфейса?
