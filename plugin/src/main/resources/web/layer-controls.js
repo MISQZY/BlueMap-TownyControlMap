@@ -228,8 +228,8 @@
         }
         const parts = markerId.split(".");
         const type = parts.length >= 2 ? parts[parts.length - 2] : "";
-        const size = pointSizes.get(type);
-        if (appliedPointSizes.get(icon) === size) {
+        const size = pointSizes.get(type) ?? null;
+        if (appliedPointSizes.has(icon) && appliedPointSizes.get(icon) === size) {
             return;
         }
         icon.style.width = size?.width > 0 ? size.width + "px" : "";
@@ -342,13 +342,16 @@
         const templates = [...popup.querySelectorAll(":scope > template[data-towny-locale]")];
         const template = templates.find(item => item.dataset.townyLocale === locale)
             || templates.find(item => item.dataset.townyLocale === language);
-        const translation = template?.hasAttribute("data-towny-fallback") ? undefined : template;
-        if (activeTemplates.get(popup) === translation) {
+        const translation = (template?.hasAttribute("data-towny-fallback") ? null : template) ?? null;
+        if (activeTemplates.has(popup) && activeTemplates.get(popup) === translation) {
             return;
         }
 
         const fallback = popup.querySelector(":scope > [data-towny-default]");
         const translated = popup.querySelector(":scope > [data-towny-translated]");
+        if (!fallback || !translated) {
+            return;
+        }
         fallback.hidden = Boolean(translation);
         translated.hidden = !translation;
         translated.replaceChildren(...(translation ? [translation.content.cloneNode(true)] : []));
