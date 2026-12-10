@@ -45,7 +45,7 @@ public final class WarIntegrations {
         try {
             return flagWarReader.hasAnyFlags();
         } catch (ReflectiveOperationException | RuntimeException exception) {
-            logger.log(Level.WARNING, "Could not read FlagWar active cells", exception);
+            logWarning("Could not read FlagWar active cells", exception);
             return false;
         }
     }
@@ -57,7 +57,7 @@ public final class WarIntegrations {
         try {
             return siegeReader.readActiveSieges();
         } catch (ReflectiveOperationException | RuntimeException exception) {
-            logger.log(Level.WARNING, "Could not read active SiegeWar sieges", exception);
+            logWarning("Could not read active SiegeWar sieges", exception);
             return Map.of();
         }
     }
@@ -69,7 +69,7 @@ public final class WarIntegrations {
             try {
                 flagCount = flagWarReader.activeFlags(town);
             } catch (ReflectiveOperationException | RuntimeException exception) {
-                logger.log(Level.WARNING, "Could not read FlagWar state for town " + town.getName(), exception);
+                logWarning("Could not read FlagWar state for town " + town.getName(), exception);
             }
         }
         boolean activeWar = siege == null && flagCount == 0 && townyWarActive && town.hasActiveWar();
@@ -78,6 +78,12 @@ public final class WarIntegrations {
         }
         String summary = formatSummary(siege, flagCount);
         return new TownWarState(true, summary, siege != null ? siege.flag() : null);
+    }
+
+    private void logWarning(String message, Throwable exception) {
+        if (logger != null) {
+            logger.log(Level.WARNING, message, exception);
+        }
     }
 
     static String formatSummary(@Nullable SiegeInfo siege, int flagCount) {

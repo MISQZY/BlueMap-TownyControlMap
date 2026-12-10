@@ -17,7 +17,7 @@ import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 
 public final class FlectonePulseMessages {
-    private static boolean reportedFailure;
+    private static volatile boolean reportedFailure;
     private FlectonePulseMessages() {}
 
     public static boolean trySend(Player player, String message, Logger logger) {

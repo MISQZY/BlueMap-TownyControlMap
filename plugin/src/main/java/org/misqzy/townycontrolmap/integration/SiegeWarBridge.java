@@ -4,12 +4,14 @@ import java.lang.reflect.Method;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.UUID;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 
 import com.palmergames.bukkit.towny.object.Town;
 import org.bukkit.Location;
+import org.jspecify.annotations.Nullable;
 import org.misqzy.townycontrolmap.integration.WarIntegrations.SiegeFlag;
 import org.misqzy.townycontrolmap.integration.WarIntegrations.SiegeInfo;
 
@@ -44,7 +46,7 @@ record SiegeWarBridge(Method getSieges, Method getTown, Method getStatus, Method
         }
     }
 
-    private static Method optionalMethod(Class<?> type, String name) {
+    private static @Nullable Method optionalMethod(Class<?> type, String name) {
         try {
             return type.getMethod(name);
         } catch (NoSuchMethodException ignored) {
@@ -52,7 +54,7 @@ record SiegeWarBridge(Method getSieges, Method getTown, Method getStatus, Method
         }
     }
 
-    private static Method optionalClassMethod(String className, String name) {
+    private static @Nullable Method optionalClassMethod(String className, String name) {
         try {
             return Class.forName(className).getMethod(name);
         } catch (ReflectiveOperationException ignored) {
@@ -65,8 +67,7 @@ record SiegeWarBridge(Method getSieges, Method getTown, Method getStatus, Method
         if (!(raw instanceof List<?> list) || list.isEmpty()) {
             return Map.of();
         }
-        int sessionsTotal = getSessionsTotal != null && getSessionsTotal.invoke(null) instanceof Number n
-                ? n.intValue() : 0;
+        int sessionsTotal = invokeInt(getSessionsTotal, null);
         Map<UUID, SiegeInfo> active = new HashMap<>();
         for (Object item : list) {
             if (item == null) {
@@ -78,15 +79,13 @@ record SiegeWarBridge(Method getSieges, Method getTown, Method getStatus, Method
             }
             Object townObj = getTown.invoke(item);
             if (townObj instanceof Town town) {
-                String attacker = String.valueOf(getAttackerName.invoke(item));
-                String defender = String.valueOf(getDefenderName.invoke(item));
-                int attackerPoints = ((Number) getAttackerPoints.invoke(item)).intValue();
-                int defenderPoints = ((Number) getDefenderPoints.invoke(item)).intValue();
-                String statusName = getStatusName != null ? String.valueOf(getStatusName.invoke(status)) : "";
-                int sessionsCompleted = getSessionsCompleted != null
-                        && getSessionsCompleted.invoke(item) instanceof Number n ? n.intValue() : 0;
-                String timeRemaining = getTimeRemaining != null
-                        ? String.valueOf(getTimeRemaining.invoke(item)) : "";
+                String attacker = invokeString(getAttackerName, item);
+                String defender = invokeString(getDefenderName, item);
+                int attackerPoints = invokeInt(getAttackerPoints, item);
+                int defenderPoints = invokeInt(getDefenderPoints, item);
+                String statusName = invokeString(getStatusName, status);
+                int sessionsCompleted = invokeInt(getSessionsCompleted, item);
+                String timeRemaining = invokeString(getTimeRemaining, item);
                 SiegeFlag flag = readFlagLocation(item);
                 active.put(town.getUUID(), new SiegeInfo(attacker, defender, attackerPoints, defenderPoints,
                         statusName, sessionsCompleted, sessionsTotal, timeRemaining, flag));
@@ -95,7 +94,15 @@ record SiegeWarBridge(Method getSieges, Method getTown, Method getStatus, Method
         return active;
     }
 
-    private SiegeFlag readFlagLocation(Object item) throws ReflectiveOperationException {
+    private static int invokeInt(@Nullable Method method, @Nullable Object target) throws ReflectiveOperationException {
+        return method != null && method.invoke(target) instanceof Number number ? number.intValue() : 0;
+    }
+
+    private static String invokeString(@Nullable Method method, @Nullable Object target) throws ReflectiveOperationException {
+        return method == null ? "" : Objects.toString(method.invoke(target), "");
+    }
+
+    private @Nullable SiegeFlag readFlagLocation(Object item) throws ReflectiveOperationException {
         if (getFlagLocation == null) {
             return null;
         }
